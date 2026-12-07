@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistem Induk - Al Farizi F&B Command Center</title>
+<style>
+  :root {
+    --bg-main: #0f172a; --bg-card: #1e293b; --bg-soft: #273549;
+    --text-main: #f8fafc; --text-muted: #94a3b8; --border: #334155;
+    --accent-green: #10b981; --accent-red: #ef4444; --accent-blue: #3b82f6; --accent-amber: #f59e0b;
+  }
+  [data-theme="light"] {
+    --bg-main: #f4f6f8; --bg-card: #ffffff; --bg-soft: #eef2f6;
+    --text-main: #0f172a; --text-muted: #475569; --border: #cbd5e1;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: var(--bg-main); color: var(--text-main); transition: background .2s, color .2s; padding-bottom: 50px; }
+  header {
+    background: var(--bg-card); border-bottom: 1px solid var(--border);
+    padding: 14px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    position: sticky; top: 0; z-index: 40;
+  }
+  .brand-area { display: flex; align-items: center; gap: 12px; }
+  .brand-badge { background: var(--accent-green); color: #052e16; font-weight: 800; padding: 6px 10px; border-radius: 8px; font-size: 13px; }
+  .company-title { font-size: 18px; font-weight: 700; }
+  .sub-title { font-size: 12px; color: var(--text-muted); }
+  .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button, select, input {
+    background: var(--bg-soft); color: var(--text-main); border: 1px solid var(--border);
+    padding: 8px 12px; border-radius: 8px; font-size: 13px; outline: none;
+  }
+  button { cursor: pointer; font-weight: 600; transition: .15s; }
+  button:hover { opacity: .9; }
+  .btn-green { background: var(--accent-green); color: #fff; border: none; }
+  .btn-red { background: var(--accent-red); color: #fff; border: none; }
+  .btn-blue { background: var(--accent-blue); color: #fff; border: none; }
+  .btn-amber { background: var(--accent-amber); color: #111827; border: none; }
+  .btn-link { background: transparent; border: 1px solid var(--border); color: var(--text-main); text-decoration: none; padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; }
+
+  .container { max-width: 1360px; margin: 20px auto; padding: 0 20px; }
+  .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 18px; border-bottom: 1px solid var(--border); }
+  .tab-btn { background: var(--bg-card); border: 1px solid var(--border); color: var(--text-muted); padding: 10px 16px; border-radius: 10px; white-space: nowrap; }
+  .tab-btn.active { background: var(--accent-green); color: #fff; border-color: var(--accent-green); }
+
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; margin-bottom: 18px; }
+  .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .card-title { font-size: 14px; font-weight: 700; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+  .kpi-label { font-size: 11px; text-transform: uppercase; color: var(--text-muted); letter-spacing: .5px; }
+  .kpi-val { font-size: 22px; font-weight: 800; margin-top: 4px; }
+  .pos { color: var(--accent-green); } .neg { color: var(--accent-red); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 10px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { color: var(--text-muted); font-size: 11px; text-transform: uppercase; background: var(--bg-soft); }
+  .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-block; }
+  .b-in { background: rgba(16,185,129,.15); color: var(--accent-green); }
+  .b-out { background: rgba(239,68,68,.15); color: var(--accent-red); }
+  .b-dep { background: rgba(59,130,246,.15); color: var(--accent-blue); }
+  .b-wd { background: rgba(245,158,11,.15); color: var(--accent-amber); }
+
+  .form-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+  .form-row input, .form-row select { flex: 1; min-width: 150px; }
+  .pagination { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; }
+  .page-btns { display: flex; gap: 6px; align-items: center; }
+  .hidden { display: none !important; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-green); display: inline-block; margin-right: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand-area">
+    <div class="brand-badge">STOCKBIT F&B</div>
+    <div>
+      <div class="company-title" id="headerCompanyName">Al Farizi</div>
+      <div class="sub-title"><span class="status-dot"></span><span id="syncStatusText">Data Per-Akun Aktif • Auto-refresh 90 dtk (tetap di tab aktif)</span></div>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="btn-blue" onclick="manualRefresh(true)">Refresh Sekarang</button>
+    <a class="btn-link" href="kasir.html" target="_blank">Buka Web Kasir (POS)</a>
+    <a class="btn-link" href="order.html" target="_blank">Buka Web Self-Order</a>
+    <button onclick="exportData()">Export JSON</button>
+    <button onclick="document.getElementById('importFile').click()">Import JSON</button>
+    <input type="file" id="importFile" accept=".json" class="hidden" onchange="importData(event)">
+    <button onclick="toggleTheme()">Tema Gelap/Terang</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="tabs" id="mainTabs">
+    <button class="tab-btn" id="tabBtn-dashboard" onclick="selectTab('dashboard')">1. Dashboard Utama (PNL & Ekuitas)</button>
+    <button class="tab-btn" id="tabBtn-stok" onclick="selectTab('stok')">2. Stok & Penjualan Cabang</button>
+    <button class="tab-btn" id="tabBtn-menu" onclick="selectTab('menu')">3. Kelola Menu, Harga & Cabang</button>
+    <div id="branchTabsContainer" style="display:flex;gap:8px;"></div>
+  </div>
+
+  <!-- TAB 1 -->
+  <section id="tab-dashboard" class="hidden">
+    <div class="grid-4">
+      <div class="card">
+        <div class="kpi-label">Modal Disetor (Deposit)</div>
+        <div class="kpi-val pos" id="kpiModal">Rp 0</div>
+        <div class="sub-title" id="kpiWithdraw">Total Withdraw: Rp 0</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Kas Perusahaan Bersih</div>
+        <div class="kpi-val" id="kpiKas">Rp 0</div>
+        <div class="sub-title">Modal - Withdraw + Omset - Pengeluaran</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Total Omset F&B (Net PNL)</div>
+        <div class="kpi-val pos" id="kpiOmset">Rp 0</div>
+        <div class="sub-title" id="kpiPeriode">Harian: Rp 0 | Bulanan: Rp 0</div>
+      </div>
+      <div class="card">
+        <div class="kpi-label">Ekuitas Usaha & Produktivitas</div>
+        <div class="kpi-val pos" id="kpiEkuitas">Rp 0</div>
+        <div class="sub-title" id="kpiTopBranch">Cabang Terproduktif: -</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">
+          <span>Kurva Ekuitas & Omset (Trading PNL Chart)</span>
+          <span class="badge b-in">LIVE PNL</span>
+        </div>
+        <canvas id="pnlCanvas" height="210" style="width:100%;"></canvas>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Deposit Modal & Withdraw Dana (Wajib Catatan)</span></div>
+        <div class="form-row">
+          <select id="dwType">
+            <option value="DEPOSIT">DEPOSIT (Tambah Modal)</option>
+            <option value="WITHDRAW">WITHDRAW (Tarik Dana)</option>
+          </select>
+          <input type="number" id="dwAmount" placeholder="Nominal (Rp)" min="1">
+        </div>
+        <div class="form-row">
+          <input type="text" id="dwNote" placeholder="WAJIB isi catatan/keterangan transaksi...">
+          <button class="btn-blue" onclick="processDepositWithdraw()">Proses Transaksi</button>
+        </div>
+        <div class="sub-title" style="margin-top:8px;">*Transaksi ditolak otomatis jika catatan/keterangan dikosongkan.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>Produktivitas & Perbandingan Cabang Usaha</span></div>
+      <table>
+        <thead>
+          <tr><th>Nama Cabang</th><th>Total Transaksi</th><th>Omset Masuk</th><th>Pengeluaran</th><th>Kontribusi Laba/Arus</th></tr>
+        </thead>
+        <tbody id="branchProductivityBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Catatan Arus Kas, Modal & Transaksi (Terikat Per Akun/Cabang)</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <select id="globalFilterType" onchange="globalPage=1;renderGlobalLedger()">
+            <option value="ALL">Semua Kategori</option>
+            <option value="PEMASUKAN">Pemasukan / Penjualan</option>
+            <option value="PENGELUARAN">Pengeluaran / Kas Keluar</option>
+            <option value="DEPOSIT">Deposit Modal</option>
+            <option value="WITHDRAW">Withdraw Dana</option>
+          </select>
+          <select id="globalPageSize" onchange="globalPage=1;renderGlobalLedger()">
+            <option value="50">50 / halaman</option>
+            <option value="100">100 / halaman</option>
+            <option value="200">200 / halaman</option>
+          </select>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Waktu</th><th>Cabang / ID Akun</th><th>Kategori</th><th>Keterangan / Item</th><th>Nominal</th></tr>
+        </thead>
+        <tbody id="globalLedgerBody"></tbody>
+      </table>
+      <div class="pagination" id="globalPagination"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2 -->
+  <section id="tab-stok" class="hidden">
+    <div class="card">
+      <div class="card-title">
+        <span>Monitoring Stok Bahan Baku, Sisa Porsi & Total Terjual</span>
+        <select id="stokBranchSelect" onchange="renderStokTab()"></select>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Nama Menu</th><th>Kategori</th><th>Harga</th><th>Sisa Stok Porsi</th><th>Total Porsi Terjual</th><th>Total Hasil Penjualan</th><th>Status</th></tr>
+        </thead>
+        <tbody id="stokTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 3 -->
+  <section id="tab-menu" class="hidden">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title"><span>Ganti Nama Perusahaan Induk</span></div>
+        <div class="form-row">
+          <input type="text" id="inputCompanyName" placeholder="Nama Perusahaan Induk">
+          <button class="btn-green" onclick="updateCompanyName()">Simpan Nama Induk</button>
+        </div>
+        <hr style="border-color:var(--border);margin:14px 0;">
+        <div class="card-title"><span>Tambah Cabang Usaha Baru</span></div>
+        <div class="form-row">
+          <input type="text" id="newBranchName" placeholder="Nama Cabang (cth: Warmindo Sudirman)">
+          <input type="text" id="newBranchType" placeholder="Jenis (Warmindo / Coffee Shop)">
+          <button class="btn-blue" onclick="addBranch()">+ Tambah Cabang</button>
+        </div>
+        <hr style="border-color:var(--border);margin:14px 0;">
+        <div class="card-title"><span>Ganti Nama Cabang Terpilih</span></div>
+        <div class="form-row">
+          <select id="renameBranchSelect"></select>
+          <input type="text" id="renameBranchInput" placeholder="Nama cabang baru">
+          <button class="btn-amber" onclick="renameBranch()">Ubah Nama</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Tambah Menu & Stok Cabang</span></div>
+        <div class="form-row">
+          <select id="menuBranchSelect" onchange="renderMenuManager()"></select>
+          <input type="text" id="newMenuName" placeholder="Nama Menu">
+        </div>
+        <div class="form-row">
+          <input type="text" id="newMenuCat" placeholder="Kategori">
+          <input type="number" id="newMenuPrice" placeholder="Harga (Rp)" min="0">
+          <input type="number" id="newMenuStock" placeholder="Stok Porsi" min="0">
+        </div>
+        <button class="btn-green" onclick="addOrUpdateMenu()">Simpan Menu Baru</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>Daftar Menu Cabang (Edit Stok, Harga & Hapus Menu)</span></div>
+      <table>
+        <thead><tr><th>Menu</th><th>Kategori</th><th>Harga (Rp)</th><th>Stok</th><th>Terjual</th><th>Aksi</th></tr></thead>
+        <tbody id="menuManagerBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>Kontrol Akun Kasir Per Cabang (ID Akun Menyimpan Data Transaksi)</span></div>
+      <div class="form-row">
+        <select id="accBranchSelect"></select>
+        <input type="text" id="accUsername" placeholder="Username Kasir">
+        <input type="text" id="accPin" placeholder="PIN / Password">
+        <button class="btn-blue" onclick="addCashierAccount()">Buat Akun Kasir</button>
+      </div>
+      <table>
+        <thead><tr><th>ID Akun</th><th>Cabang</th><th>Username</th><th>PIN</th><th>Hapus</th></tr></thead>
+        <tbody id="accountsBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB CABANG DETAIL -->
+  <section id="tab-branch-detail" class="hidden">
+    <div class="card">
+      <div class="card-title">
+        <span id="detailBranchTitle">Detail Cabang</span>
+        <span id="detailBranchSub" class="sub-title"></span>
+      </div>
+      <div class="grid-4" id="detailBranchKpis"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title"><span id="branchMenuFormTitle">Tambah Menu Baru di Cabang Ini</span></div>
+        <div class="form-row">
+          <input type="text" id="brDetailMenuName" placeholder="Nama Menu">
+          <input type="text" id="brDetailMenuCat" placeholder="Kategori">
+        </div>
+        <div class="form-row">
+          <input type="number" id="brDetailMenuPrice" placeholder="Harga (Rp)" min="0">
+          <input type="number" id="brDetailMenuStock" placeholder="Stok Porsi" min="0">
+          <button class="btn-green" onclick="addMenuFromBranchDetail()">+ Tambah Menu</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>Daftar Menu & Stok Cabang Ini</span></div>
+        <table>
+          <thead><tr><th>Menu</th><th>Harga</th><th>Stok</th><th>Aksi</th></tr></thead>
+          <tbody id="branchDetailMenuTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Catatan Transaksi Masuk/Keluar Cabang (Filter & Pagination)</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <select id="branchFilterType" onchange="branchPage=1;renderBranchDetail()">
+            <option value="ALL">Semua Kategori</option>
+            <option value="PEMASUKAN">Pemasukan / Penjualan</option>
+            <option value="PENGELUARAN">Pengeluaran / Kas Keluar</option>
+          </select>
+          <select id="branchPageSize" onchange="branchPage=1;renderBranchDetail()">
+            <option value="50">50 / halaman</option>
+            <option value="100">100 / halaman</option>
+            <option value="200">200 / halaman</option>
+          </select>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>Waktu</th><th>Kategori</th><th>Rincian Pesanan / Keterangan</th><th>Qty</th><th>Total Harga</th></tr></thead>
+        <tbody id="branchLedgerBody"></tbody>
+      </table>
+      <div class="pagination" id="branchPagination"></div>
+    </div>
+  </section>
+</div>
+
+<script src="config.js"></script>
+<script src="shared-sync.js"></script>
+<script>
+const INDUK_UI_STATE_KEY = 'ALFARIZI_INDUK_UI_STATE_V3';
+let globalPage = 1;
+let branchPage = 1;
+
+function loadUIState() {
+  try {
+    return JSON.parse(localStorage.getItem(INDUK_UI_STATE_KEY) || '{}');
+  } catch { return {}; }
+}
+
+function saveUIState(patch) {
+  const cur = loadUIState();
+  const next = { ...cur, ...patch };
+  localStorage.setItem(INDUK_UI_STATE_KEY, JSON.stringify(next));
+  return next;
+}
+
+function fmtRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const nextTheme = html.dataset.theme === 'dark' ? 'light' : 'dark';
+  html.dataset.theme = nextTheme;
+  saveUIState({ theme: nextTheme });
+  renderAll(true);
+}
+
+function selectTab(tabKey) {
+  saveUIState({ activeTabKey: tabKey, scrollY: window.scrollY });
+  applyActiveTabSection();
+  renderAll(true);
+}
+
+function applyActiveTabSection() {
+  const st = loadUIState();
+  const tabKey = st.activeTabKey || 'dashboard';
+  ['dashboard', 'stok', 'menu', 'branch-detail'].forEach(id => {
+    document.getElementById('tab-' + id).classList.add('hidden');
+  });
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+
+  if (tabKey.startsWith('branch:')) {
+    document.getElementById('tab-branch-detail').classList.remove('hidden');
+    const btn = document.getElementById('tabBtn-' + tabKey);
+    if (btn) btn.classList.add('active');
+  } else {
+    const sec = document.getElementById('tab-' + (tabKey || 'dashboard'));
+    (sec || document.getElementById('tab-dashboard')).classList.remove('hidden');
+    const btn = document.getElementById('tabBtn-' + (tabKey || 'dashboard'));
+    if (btn) btn.classList.add('active');
+  }
+}
+
+async function processDepositWithdraw() {
+  const type = document.getElementById('dwType').value;
+  const amount = Number(document.getElementById('dwAmount').value);
+  const note = document.getElementById('dwNote').value.trim();
+  if (!amount || amount <= 0) return alert('Masukkan nominal yang valid.');
+  if (!note) return alert('WAJIB mengisi catatan/keterangan transaksi! Transaksi tidak dapat diproses jika kosong.');
+
+  const db = loadLocalDB();
+  if (type === 'DEPOSIT') db.modalDeposit += amount;
+  else db.totalWithdraw += amount;
+
+  db.indukTransactions = db.indukTransactions || [];
+  db.indukTransactions.unshift({
+    id: 'tx_' + Date.now(),
+    time: new Date().toISOString(),
+    branchId: null,
+    branchName: 'Sistem Induk',
+    accountId: 'INDUK',
+    type, note, qty: 1, amount
+  });
+  await cloudPushIfEnabled(db);
+  document.getElementById('dwAmount').value = '';
+  document.getElementById('dwNote').value = '';
+  renderAll(true);
+}
+
+async function updateCompanyName() {
+  const val = document.getElementById('inputCompanyName').value.trim();
+  if (!val) return alert('Nama perusahaan tidak boleh kosong.');
+  const db = loadLocalDB();
+  db.companyName = val;
+  await cloudPushIfEnabled(db);
+  renderAll(true);
+}
+
+async function addBranch() {
+  const name = document.getElementById('newBranchName').value.trim();
+  const type = document.getElementById('newBranchType').value.trim() || 'F&B';
+  if (!name) return alert('Nama cabang wajib diisi.');
+  const db = loadLocalDB();
+  const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now().toString().slice(-4);
+  db.branches.push({
+    id, name, type,
+    menus: [{ id: 'm_' + Date.now(), name: 'Paket Signature ' + name, category: 'Makanan', price: 20000, stock: 30, sold: 0 }]
+  });
+  await cloudPushIfEnabled(db);
+  document.getElementById('newBranchName').value = '';
+  document.getElementById('newBranchType').value = '';
+  renderAll(true);
+}
+
+async function renameBranch() {
+  const id = document.getElementById('renameBranchSelect').value;
+  const newName = document.getElementById('renameBranchInput').value.trim();
+  if (!id || !newName) return alert('Pilih cabang dan isi nama baru.');
+  const db = loadLocalDB();
+  const br = db.branches.find(b => b.id === id);
+  if (br) {
+    br.name = newName;
+    (db.indukTransactions || []).forEach(t => { if (t.branchId === id) t.branchName = newName; });
+    Object.keys(db.accountData || {}).forEach(accId => {
+      ((db.accountData[accId] && db.accountData[accId].transactions) || []).forEach(t => {
+        if (t.branchId === id) t.branchName = newName;
+      });
+    });
+  }
+  await cloudPushIfEnabled(db);
+  document.getElementById('renameBranchInput').value = '';
+  renderAll(true);
+}
+
+async function addOrUpdateMenu() {
+  const branchId = document.getElementById('menuBranchSelect').value;
+  const name = document.getElementById('newMenuName').value.trim();
+  const category = document.getElementById('newMenuCat').value.trim() || 'Umum';
+  const price = Number(document.getElementById('newMenuPrice').value);
+  const stock = Number(document.getElementById('newMenuStock').value);
+  if (!branchId || !name || isNaN(price) || isNaN(stock) || price < 0 || stock < 0) return alert('Lengkapi data menu dengan benar.');
+  const db = loadLocalDB();
+  const br = db.branches.find(b => b.id === branchId);
+  if (!br) return;
+  br.menus.push({ id: 'mn_' + Date.now(), name, category, price, stock, sold: 0 });
+  await cloudPushIfEnabled(db);
+  document.getElementById('newMenuName').value = '';
+  document.getElementById('newMenuPrice').value = '';
+  document.getElementById('newMenuStock').value = '';
+  renderAll(true);
+}
+
+async function addMenuFromBranchDetail() {
+  const st = loadUIState();
+  const activeBranchId = (st.activeTabKey || '').replace('branch:', '');
+  if (!activeBranchId) return alert('Pilih cabang terlebih dahulu.');
+  const name = document.getElementById('brDetailMenuName').value.trim();
+  const category = document.getElementById('brDetailMenuCat').value.trim() || 'Umum';
+  const price = Number(document.getElementById('brDetailMenuPrice').value);
+  const stock = Number(document.getElementById('brDetailMenuStock').value);
+  if (!name || isNaN(price) || isNaN(stock) || price < 0 || stock < 0) return alert('Lengkapi nama, harga, dan stok menu.');
+  const db = loadLocalDB();
+  const br = db.branches.find(b => b.id === activeBranchId);
+  if (!br) return;
+  br.menus.push({ id: 'mn_' + Date.now(), name, category, price, stock, sold: 0 });
+  await cloudPushIfEnabled(db);
+  document.getElementById('brDetailMenuName').value = '';
+  document.getElementById('brDetailMenuCat').value = '';
+  document.getElementById('brDetailMenuPrice').value = '';
+  document.getElementById('brDetailMenuStock').value = '';
+  renderAll(true);
+}
+
+async function quickEditMenu(branchId, menuId, field) {
+  const db = loadLocalDB();
+  const br = db.branches.find(b => b.id === branchId);
+  const m = br?.menus.find(x => x.id === menuId);
+  if (!m) return;
+  const current = field === 'price' ? m.price : m.stock;
+  const next = prompt(field === 'price' ? 'Harga baru (Rp):' : 'Stok baru:', current);
+  if (next === null) return;
+  const num = Number(next);
+  if (isNaN(num) || num < 0) return alert('Angka tidak valid.');
+  if (field === 'price') m.price = num; else m.stock = num;
+  await cloudPushIfEnabled(db);
+  renderAll(true);
+}
+
+async function deleteMenu(branchId, menuId) {
+  if (!confirm('Hapus menu ini?')) return;
+  const db = loadLocalDB();
+  const br = db.branches.find(b => b.id === branchId);
+  if (!br) return;
+  br.menus = br.menus.filter(x => x.id !== menuId);
+  await cloudPushIfEnabled(db);
+  renderAll(true);
+}
+
+async function addCashierAccount() {
+  const branchId = document.getElementById('accBranchSelect').value;
+  const username = document.getElementById('accUsername').value.trim();
+  const pin = document.getElementById('accPin').value.trim();
+  if (!branchId || !username || !pin) return alert('Lengkapi cabang, username, dan PIN.');
+  const db = loadLocalDB();
+  const accId = 'acc_' + username.toLowerCase().replace(/[^a-z0-9_]+/g, '_') + '_' + Date.now().toString().slice(-3);
+  db.accounts.push({ id: accId, branchId, username, pin });
+  db.accountData = db.accountData || {};
+  db.accountData[accId] = { branchId, transactions: [], orderQueue: [] };
+  await cloudPushIfEnabled(db);
+  document.getElementById('accUsername').value = '';
+  document.getElementById('accPin').value = '';
+  renderAll(true);
+}
+
+async function deleteAccount(accId) {
+  if (!confirm('Hapus akun kasir ini?')) return;
+  const db = loadLocalDB();
+  db.accounts = db.accounts.filter(a => a.id !== accId);
+  await cloudPushIfEnabled(db);
+  renderAll(true);
+}
+
+function renderAll(preserveScroll = true) {
+  const prevScroll = window.scrollY;
+  const db = loadLocalDB();
+  const st = loadUIState();
+  if (st.theme) document.documentElement.dataset.theme = st.theme;
+
+  document.getElementById('headerCompanyName').textContent = db.companyName;
+  document.getElementById('inputCompanyName').value = db.companyName;
+
+  const tabCont = document.getElementById('branchTabsContainer');
+  tabCont.innerHTML = '';
+  db.branches.forEach((b, idx) => {
+    const key = 'branch:' + b.id;
+    const btn = document.createElement('button');
+    btn.className = 'tab-btn' + (st.activeTabKey === key ? ' active' : '');
+    btn.id = 'tabBtn-' + key;
+    btn.textContent = `${idx + 4}. ${b.name}`;
+    btn.onclick = () => selectTab(key);
+    tabCont.appendChild(btn);
+  });
+
+  ['stokBranchSelect', 'menuBranchSelect', 'renameBranchSelect', 'accBranchSelect'].forEach(selId => {
+    const sel = document.getElementById(selId);
+    const prev = sel.value;
+    sel.innerHTML = db.branches.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+    if (prev && db.branches.some(b => b.id === prev)) sel.value = prev;
+  });
+
+  const allTxs = getAllTransactions(db);
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const monthStr = new Date().toISOString().slice(0, 7);
+  let totalOmset = 0, totalExpense = 0, dailyOmset = 0, monthlyOmset = 0;
+
+  allTxs.forEach(t => {
+    const tDate = (t.time || '').slice(0, 10);
+    const tMonth = (t.time || '').slice(0, 7);
+    if (t.type === 'PEMASUKAN') {
+      totalOmset += Number(t.amount);
+      if (tDate === todayStr) dailyOmset += Number(t.amount);
+      if (tMonth === monthStr) monthlyOmset += Number(t.amount);
+    } else if (t.type === 'PENGELUARAN') {
+      totalExpense += Number(t.amount);
+    }
+  });
+
+  const kasBersih = db.modalDeposit - db.totalWithdraw + totalOmset - totalExpense;
+  const ekuitas = db.modalDeposit + totalOmset - totalExpense;
+
+  document.getElementById('kpiModal').textContent = fmtRp(db.modalDeposit);
+  document.getElementById('kpiWithdraw').textContent = 'Total Withdraw: ' + fmtRp(db.totalWithdraw);
+  document.getElementById('kpiKas').textContent = fmtRp(kasBersih);
+  document.getElementById('kpiKas').className = 'kpi-val ' + (kasBersih >= 0 ? 'pos' : 'neg');
+  document.getElementById('kpiOmset').textContent = fmtRp(totalOmset);
+  document.getElementById('kpiPeriode').textContent = `Harian: ${fmtRp(dailyOmset)} | Bulanan: ${fmtRp(monthlyOmset)}`;
+  document.getElementById('kpiEkuitas').textContent = fmtRp(ekuitas);
+
+  const prodBody = document.getElementById('branchProductivityBody');
+  prodBody.innerHTML = '';
+  let topBranch = { name: '-', net: -Infinity };
+  db.branches.forEach(b => {
+    const bTx = allTxs.filter(t => t.branchId === b.id);
+    const inc = bTx.filter(t => t.type === 'PEMASUKAN').reduce((a, c) => a + Number(c.amount), 0);
+    const exp = bTx.filter(t => t.type === 'PENGELUARAN').reduce((a, c) => a + Number(c.amount), 0);
+    const net = inc - exp;
+    if (net > topBranch.net) topBranch = { name: b.name, net };
+    prodBody.innerHTML += `
+      <tr>
+        <td><strong>${b.name}</strong> <span class="sub-title">(${b.type})</span></td>
+        <td>${bTx.length}</td>
+        <td class="pos">${fmtRp(inc)}</td>
+        <td class="neg">${fmtRp(exp)}</td>
+        <td class="${net >= 0 ? 'pos' : 'neg'}"><strong>${fmtRp(net)}</strong></td>
+      </tr>`;
+  });
+  document.getElementById('kpiTopBranch').textContent = 'Cabang Terproduktif: ' + topBranch.name;
+
+  drawPnlChart(allTxs);
+  renderGlobalLedger(allTxs);
+  renderStokTab(db);
+  renderMenuManager(db);
+  renderAccounts(db);
+  applyActiveTabSection();
+  if ((st.activeTabKey || '').startsWith('branch:')) {
+    renderBranchDetail(db, allTxs, st.activeTabKey.replace('branch:', ''));
+  }
+
+  if (preserveScroll) {
+    requestAnimationFrame(() => window.scrollTo({ top: prevScroll, behavior: 'instant' }));
+  }
+}
+
+function drawPnlChart(txs) {
+  const canvas = document.getElementById('pnlCanvas');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width = canvas.offsetWidth || 500;
+  const h = canvas.height = 210;
+  ctx.clearRect(0, 0, w, h);
+
+  const ordered = [...txs].reverse();
+  let running = 0;
+  const points = ordered.map(t => {
+    if (t.type === 'PEMASUKAN' || t.type === 'DEPOSIT') running += Number(t.amount);
+    else running -= Number(t.amount);
+    return running;
+  });
+  if (points.length === 0) points.push(0);
+  const maxV = Math.max(...points, 1);
+  const minV = Math.min(...points, 0);
+  const range = (maxV - minV) || 1;
+
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(10, h - 20);
+  ctx.lineTo(w - 10, h - 20);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#10b981';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  points.forEach((val, i) => {
+    const x = 15 + (i / Math.max(points.length - 1, 1)) * (w - 30);
+    const y = h - 30 - ((val - minV) / range) * (h - 50);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+}
+
+function renderGlobalLedger(allTxsArg) {
+  const allTxs = allTxsArg || getAllTransactions(loadLocalDB());
+  const filter = document.getElementById('globalFilterType').value;
+  const pageSize = Number(document.getElementById('globalPageSize').value);
+  const list = allTxs.filter(t => filter === 'ALL' || t.type === filter);
+  const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+  if (globalPage > totalPages) globalPage = totalPages;
+  const slice = list.slice((globalPage - 1) * pageSize, globalPage * pageSize);
+
+  document.getElementById('globalLedgerBody').innerHTML = slice.map(t => {
+    const badgeClass = t.type === 'PEMASUKAN' ? 'b-in' : t.type === 'PENGELUARAN' ? 'b-out' : t.type === 'DEPOSIT' ? 'b-dep' : 'b-wd';
+    const sign = (t.type === 'PEMASUKAN' || t.type === 'DEPOSIT') ? '+' : '-';
+    return `<tr>
+      <td>${new Date(t.time).toLocaleString('id-ID')}</td>
+      <td>${t.branchName || '-'} <span class="sub-title">[${t.accountId || '-'}]</span></td>
+      <td><span class="badge ${badgeClass}">${t.type}</span></td>
+      <td>${t.note}</td>
+      <td class="${sign === '+' ? 'pos' : 'neg'}"><strong>${sign} ${fmtRp(t.amount)}</strong></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="5">Belum ada transaksi.</td></tr>';
+
+  document.getElementById('globalPagination').innerHTML = `
+    <span>Halaman ${globalPage} dari ${totalPages} (Total: ${list.length} catatan)</span>
+    <div class="page-btns">
+      <button onclick="globalPage=Math.max(1,globalPage-1);renderGlobalLedger()">Prev</button>
+      <button onclick="globalPage=Math.min(${totalPages},globalPage+1);renderGlobalLedger()">Next</button>
+    </div>`;
+}
+
+function renderStokTab(dbArg) {
+  const db = dbArg || loadLocalDB();
+  const brId = document.getElementById('stokBranchSelect').value;
+  const br = db.branches.find(b => b.id === brId);
+  const body = document.getElementById('stokTableBody');
+  if (!br) { body.innerHTML = ''; return; }
+  body.innerHTML = br.menus.map(m => `
+    <tr>
+      <td><strong>${m.name}</strong></td>
+      <td>${m.category}</td>
+      <td>${fmtRp(m.price)}</td>
+      <td>${m.stock}</td>
+      <td>${m.sold || 0}</td>
+      <td class="pos">${fmtRp((m.sold || 0) * m.price)}</td>
+      <td><span class="badge ${m.stock > 0 ? 'b-in' : 'b-out'}">${m.stock > 0 ? 'Tersedia' : 'Sold Out'}</span></td>
+    </tr>`).join('');
+}
+
+function renderMenuManager(dbArg) {
+  const db = dbArg || loadLocalDB();
+  const brId = document.getElementById('menuBranchSelect').value;
+  const br = db.branches.find(b => b.id === brId);
+  const body = document.getElementById('menuManagerBody');
+  if (!br) { body.innerHTML = ''; return; }
+  body.innerHTML = br.menus.map(m => `
+    <tr>
+      <td><strong>${m.name}</strong></td>
+      <td>${m.category}</td>
+      <td>${fmtRp(m.price)}</td>
+      <td>${m.stock}</td>
+      <td>${m.sold || 0}</td>
+      <td>
+        <button onclick="quickEditMenu('${br.id}','${m.id}','price')">Edit Harga</button>
+        <button onclick="quickEditMenu('${br.id}','${m.id}','stock')">Edit Stok</button>
+        <button class="btn-red" onclick="deleteMenu('${br.id}','${m.id}')">Hapus</button>
+      </td>
+    </tr>`).join('');
+}
+
+function renderAccounts(db) {
+  document.getElementById('accountsBody').innerHTML = (db.accounts || []).map(a => {
+    const br = db.branches.find(b => b.id === a.branchId);
+    return `<tr>
+      <td><code>${a.id}</code></td>
+      <td>${br ? br.name : a.branchId}</td>
+      <td><strong>${a.username}</strong></td>
+      <td>${a.pin}</td>
+      <td><button class="btn-red" onclick="deleteAccount('${a.id}')">Hapus</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderBranchDetail(dbArg, allTxsArg, branchIdArg) {
+  const db = dbArg || loadLocalDB();
+  const allTxs = allTxsArg || getAllTransactions(db);
+  const st = loadUIState();
+  const activeBranchId = branchIdArg || (st.activeTabKey || '').replace('branch:', '');
+  const br = db.branches.find(b => b.id === activeBranchId) || db.branches[0];
+  if (!br) return;
+
+  document.getElementById('detailBranchTitle').textContent = 'Cabang: ' + br.name;
+  document.getElementById('detailBranchSub').textContent = 'Tipe Usaha: ' + br.type;
+  document.getElementById('branchMenuFormTitle').textContent = 'Tambah Menu Baru di ' + br.name;
+
+  const txs = allTxs.filter(t => t.branchId === br.id);
+  const inc = txs.filter(t => t.type === 'PEMASUKAN').reduce((a, c) => a + Number(c.amount), 0);
+  const exp = txs.filter(t => t.type === 'PENGELUARAN').reduce((a, c) => a + Number(c.amount), 0);
+  const totalSold = br.menus.reduce((a, c) => a + Number(c.sold || 0), 0);
+
+  document.getElementById('detailBranchKpis').innerHTML = `
+    <div class="card"><div class="kpi-label">Omset Cabang</div><div class="kpi-val pos">${fmtRp(inc)}</div></div>
+    <div class="card"><div class="kpi-label">Pengeluaran Cabang</div><div class="kpi-val neg">${fmtRp(exp)}</div></div>
+    <div class="card"><div class="kpi-label">Arus Bersih Cabang</div><div class="kpi-val">${fmtRp(inc - exp)}</div></div>
+    <div class="card"><div class="kpi-label">Total Porsi Terjual</div><div class="kpi-val">${totalSold}</div></div>`;
+
+  document.getElementById('branchDetailMenuTableBody').innerHTML = br.menus.map(m => `
+    <tr>
+      <td><strong>${m.name}</strong> <span class="sub-title">(${m.category})</span></td>
+      <td>${fmtRp(m.price)}</td>
+      <td>${m.stock}</td>
+      <td>
+        <button onclick="quickEditMenu('${br.id}','${m.id}','price')">Harga</button>
+        <button onclick="quickEditMenu('${br.id}','${m.id}','stock')">Stok</button>
+        <button class="btn-red" onclick="deleteMenu('${br.id}','${m.id}')">Hapus</button>
+      </td>
+    </tr>`).join('');
+
+  const filter = document.getElementById('branchFilterType').value;
+  const pageSize = Number(document.getElementById('branchPageSize').value);
+  const filtered = txs.filter(t => filter === 'ALL' || t.type === filter);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  if (branchPage > totalPages) branchPage = totalPages;
+  const slice = filtered.slice((branchPage - 1) * pageSize, branchPage * pageSize);
+
+  document.getElementById('branchLedgerBody').innerHTML = slice.map(t => `
+    <tr>
+      <td>${new Date(t.time).toLocaleString('id-ID')}</td>
+      <td><span class="badge ${t.type === 'PEMASUKAN' ? 'b-in' : 'b-out'}">${t.type}</span></td>
+      <td>${t.note} <span class="sub-title">[${t.accountId || '-'}]</span></td>
+      <td>${t.qty || 1}</td>
+      <td class="${t.type === 'PEMASUKAN' ? 'pos' : 'neg'}"><strong>${fmtRp(t.amount)}</strong></td>
+    </tr>`).join('') || '<tr><td colspan="5">Belum ada transaksi di cabang ini.</td></tr>';
+
+  document.getElementById('branchPagination').innerHTML = `
+    <span>Halaman ${branchPage} dari ${totalPages} (${filtered.length} catatan)</span>
+    <div class="page-btns">
+      <button onclick="branchPage=Math.max(1,branchPage-1);renderBranchDetail()">Prev</button>
+      <button onclick="branchPage=Math.min(${totalPages},branchPage+1);renderBranchDetail()">Next</button>
+    </div>`;
+}
+
+async function manualRefresh(showToast = false) {
+  await cloudPullIfEnabled();
+  renderAll(true);
+  const el = document.getElementById('syncStatusText');
+  if (el) el.textContent = `Sinkron terakhir: ${new Date().toLocaleTimeString('id-ID')} • Auto-refresh 90 dtk (tetap di tab aktif)`;
+  if (showToast) alert('Data berhasil di-refresh tanpa memindahkan tab aktif.');
+}
+
+function exportData() {
+  const blob = new Blob([localStorage.getItem(ACCOUNT_STORAGE_KEY) || '{}'], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'alfarizi-fnb-backup.json';
+  a.click();
+}
+
+function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      await cloudPushIfEnabled(parsed);
+      alert('Data berhasil di-import!');
+      renderAll(true);
+    } catch { alert('File JSON tidak valid.'); }
+  };
+  reader.readAsText(file);
+}
+
+window.addEventListener('storage', () => renderAll(true));
+const initSt = loadUIState();
+if (!initSt.activeTabKey) saveUIState({ activeTabKey: 'dashboard' });
+renderAll(false);
+// Auto-refresh lebih lama (90 detik) agar tidak mengganggu ketikan/pengoperasian, tetap di tab aktif
+setInterval(() => manualRefresh(false), 90000);
+</script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Self-Order Menu & Pemesanan - Alfamart Theme</title>
+<style>
+  :root { --red: #ED1C24; --blue: #005BAA; --white: #FFFFFF; --bg: #F1F5F9; --text: #0F172A; --border: #CBD5E1; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding-bottom: 40px; }
+  header {
+    background: linear-gradient(90deg, var(--blue) 0%, var(--blue) 50%, var(--red) 50%, var(--red) 100%);
+    color: #fff; padding: 16px 22px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .pill { background: #fff; color: var(--blue); font-weight: 800; padding: 5px 12px; border-radius: 999px; font-size: 12px; }
+  .wrap { max-width: 1200px; margin: 20px auto; padding: 0 18px; display: grid; grid-template-columns: 2fr 1fr; gap: 18px; }
+  @media (max-width: 880px) { .wrap { grid-template-columns: 1fr; } }
+  .card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  .hd { font-weight: 800; color: var(--blue); border-bottom: 2px solid var(--red); padding-bottom: 8px; margin-bottom: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+  .item { border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+  .item.sold { opacity: .5; background: #FEE2E2; }
+  .price { color: var(--red); font-weight: 800; }
+  button, select, input { padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px; }
+  button { cursor: pointer; font-weight: 700; }
+  .btn-red { background: var(--red); color: #fff; border: none; width: 100%; }
+  .btn-blue { background: var(--blue); color: #fff; border: none; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div id="custBrand" style="font-size:18px;font-weight:800;">Self-Order Menu & Pesanan</div>
+    <div style="font-size:12px;">Pilih menu & varian — pesanan masuk ke antrean kasir cabang</div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+    <select id="custBranch" onchange="saveBranchSelection();renderCustomerMenu(true)"></select>
+    <button class="pill" onclick="manualRefreshOrder(true)">Refresh</button>
+    <span class="pill">ALFAMART STYLE</span>
+  </div>
+</header>
+
+<div class="wrap">
+  <div>
+    <div class="card">
+      <div class="hd">Daftar Menu, Harga & Ketersediaan Stok</div>
+      <div class="grid" id="custMenuGrid"></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card" style="border-top:5px solid var(--red);">
+      <div class="hd">Pesanan Anda</div>
+      <input type="text" id="custName" placeholder="Nama / No. Meja Anda" style="width:100%;margin-bottom:8px;">
+      <select id="custVariant" style="width:100%;margin-bottom:10px;">
+        <option value="Original / Normal">Varian: Original / Normal</option>
+        <option value="Pedas Mantap">Varian: Pedas Mantap</option>
+        <option value="Extra Es / Hangat">Varian: Extra Es / Hangat</option>
+      </select>
+      <div id="orderList" style="font-size:13px;margin-bottom:10px;">Belum ada item dipilih.</div>
+      <div style="display:flex;justify-content:space-between;font-weight:800;font-size:16px;margin-bottom:12px;">
+        <span>Total Pesanan</span>
+        <span id="orderTotal" style="color:var(--red);">Rp 0</span>
+      </div>
+      <button class="btn-red" onclick="sendOrderToCashier()">Pesan Sekarang (Kirim ke Kasir)</button>
+      <div id="orderSuccess" style="margin-top:10px;color:#15803D;font-weight:700;font-size:13px;"></div>
+    </div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="shared-sync.js"></script>
+<script>
+const ORDER_STATE_KEY = 'ALFARIZI_ORDER_STATE_V3';
+let selectedOrder = [];
+
+function fmtRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
+
+function saveBranchSelection() {
+  const st = JSON.parse(localStorage.getItem(ORDER_STATE_KEY) || '{}');
+  st.branchId = document.getElementById('custBranch').value;
+  localStorage.setItem(ORDER_STATE_KEY, JSON.stringify(st));
+}
+
+function initBranches() {
+  const db = loadLocalDB();
+  document.getElementById('custBrand').textContent = `${db.companyName || 'Al Farizi'} — Display & Pemesanan`;
+  const sel = document.getElementById('custBranch');
+  sel.innerHTML = (db.branches || []).map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+  const st = JSON.parse(localStorage.getItem(ORDER_STATE_KEY) || '{}');
+  if (st.branchId && (db.branches || []).some(b => b.id === st.branchId)) {
+    sel.value = st.branchId;
+  }
+  renderCustomerMenu(false);
+}
+
+function addOrderItem(menuId) {
+  const db = loadLocalDB();
+  const brId = document.getElementById('custBranch').value;
+  const br = db.branches.find(b => b.id === brId);
+  const m = br?.menus.find(x => x.id === menuId);
+  if (!m || m.stock <= 0) return alert('Maaf, menu ini sedang Sold Out / habis.');
+  const found = selectedOrder.find(x => x.id === m.id);
+  if (found) found.qty += 1;
+  else selectedOrder.push({ id: m.id, name: m.name, price: m.price, qty: 1 });
+  renderOrderBox();
+}
+
+function renderOrderBox() {
+  const el = document.getElementById('orderList');
+  if (!selectedOrder.length) {
+    el.innerHTML = '<div style="color:#64748B;">Belum ada item dipilih.</div>';
+    document.getElementById('orderTotal').textContent = 'Rp 0';
+    return;
+  }
+  el.innerHTML = selectedOrder.map(i => `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #CBD5E1;"><span>${i.qty}x ${i.name}</span><strong>${fmtRp(i.qty * i.price)}</strong></div>`).join('');
+  const tot = selectedOrder.reduce((a, c) => a + c.qty * c.price, 0);
+  document.getElementById('orderTotal').textContent = fmtRp(tot);
+}
+
+async function sendOrderToCashier() {
+  if (!selectedOrder.length) return alert('Pilih minimal 1 menu terlebih dahulu.');
+  const db = loadLocalDB();
+  const brId = document.getElementById('custBranch').value;
+  const custName = document.getElementById('custName').value.trim() || 'Pelanggan';
+  const variant = document.getElementById('custVariant').value;
+  const total = selectedOrder.reduce((a, c) => a + c.qty * c.price, 0);
+
+  const targetAcc = (db.accounts || []).find(a => a.branchId === brId);
+  const targetAccId = targetAcc ? targetAcc.id : 'unassigned_' + brId;
+  db.accountData = db.accountData || {};
+  if (!db.accountData[targetAccId]) {
+    db.accountData[targetAccId] = { branchId: brId, transactions: [], orderQueue: [] };
+  }
+  db.accountData[targetAccId].orderQueue.unshift({
+    id: 'ord_' + Date.now(),
+    branchId: brId,
+    accountId: targetAccId,
+    customerName: `${custName} (${variant})`,
+    items: [...selectedOrder],
+    total
+  });
+  await cloudPushIfEnabled(db);
+
+  selectedOrder = [];
+  document.getElementById('custName').value = '';
+  renderOrderBox();
+  document.getElementById('orderSuccess').textContent = 'Pesanan terkirim! Silakan tunggu diproses oleh kasir.';
+}
+
+function renderCustomerMenu(preserveScroll = true) {
+  const prevScroll = window.scrollY;
+  const db = loadLocalDB();
+  const brId = document.getElementById('custBranch').value;
+  const br = (db.branches || []).find(b => b.id === brId);
+  if (!br) return;
+  document.getElementById('custMenuGrid').innerHTML = br.menus.map(m => {
+    const sold = m.stock <= 0;
+    return `<div class="item ${sold ? 'sold' : ''}">
+      <div>
+        <div style="font-weight:700;">${m.name}</div>
+        <div style="font-size:11px;color:#64748B;">${m.category} • ${sold ? 'Sold Out' : 'Stok: ' + m.stock}</div>
+        <div class="price" style="margin-top:4px;">${fmtRp(m.price)}</div>
+      </div>
+      <button class="btn-blue" ${sold ? 'disabled' : ''} onclick="addOrderItem('${m.id}')">${sold ? 'Habis' : '+ Tambah'}</button>
+    </div>`;
+  }).join('');
+  if (preserveScroll) requestAnimationFrame(() => window.scrollTo({ top: prevScroll, behavior: 'instant' }));
+}
+
+async function manualRefreshOrder(showToast = false) {
+  await cloudPullIfEnabled();
+  renderCustomerMenu(true);
+  if (showToast) alert('Daftar menu & stok berhasil di-refresh.');
+}
+
+window.addEventListener('storage', () => renderCustomerMenu(true));
+initBranches();
+setInterval(() => manualRefreshOrder(false), 90000);
+</script>
+</body>
+</html>

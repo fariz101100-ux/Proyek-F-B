@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Web Kasir (POS) - Alfamart Theme</title>
+<style>
+  :root { --red: #ED1C24; --blue: #005BAA; --white: #FFFFFF; --bg: #F3F6FA; --text: #1E293B; --border: #CBD5E1; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: var(--bg); color: var(--text); }
+  header {
+    background: linear-gradient(90deg, var(--red) 0%, var(--red) 55%, var(--blue) 55%, var(--blue) 100%);
+    color: var(--white); padding: 14px 22px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .tag-white { background: var(--white); color: var(--blue); font-weight: 800; padding: 5px 10px; border-radius: 6px; font-size: 12px; }
+  button, select, input { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px; }
+  button { cursor: pointer; font-weight: 700; }
+  .btn-red { background: var(--red); color: #fff; border: none; }
+  .btn-blue { background: var(--blue); color: #fff; border: none; }
+  .login-box { max-width: 400px; margin: 60px auto; background: #fff; padding: 24px; border-radius: 14px; border-top: 6px solid var(--red); box-shadow: 0 8px 24px rgba(0,0,0,.08); }
+  .login-box h2 { color: var(--blue); margin-bottom: 6px; }
+  .login-box input, .login-box select, .login-box button { width: 100%; margin-top: 10px; }
+
+  .app-wrap { max-width: 1360px; margin: 18px auto; padding: 0 18px; display: grid; grid-template-columns: 2fr 1fr; gap: 18px; }
+  @media (max-width: 900px) { .app-wrap { grid-template-columns: 1fr; } }
+  .card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .card-hd { font-weight: 800; color: var(--blue); border-bottom: 2px solid var(--red); padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+
+  .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; }
+  .menu-item { border: 1.5px solid var(--border); border-radius: 10px; padding: 10px; background: #fff; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+  .menu-item.soldout { opacity: .55; background: #FEE2E2; border-color: var(--red); }
+  .menu-price { color: var(--red); font-weight: 800; font-size: 14px; }
+  .cart-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px dashed var(--border); font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 8px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { background: #EFF6FF; color: var(--blue); font-size: 11px; text-transform: uppercase; }
+  .hidden { display: none !important; }
+  .receipt { background: #FFFBEB; border: 1px dashed #D97706; padding: 12px; border-radius: 8px; margin-top: 10px; font-family: monospace; font-size: 12px; white-space: pre-line; }
+</style>
+</head>
+<body>
+<header>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <span class="tag-white">KASIR POS</span>
+    <div>
+      <div id="posBranchTitle" style="font-weight:800;font-size:16px;">Terminal Kasir Cabang</div>
+      <div id="posUserSub" style="font-size:12px;">Silakan login akun kasir</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+    <span id="posDailyOmset" class="tag-white">Omset Hari Ini: Rp 0</span>
+    <button class="tag-white" onclick="manualRefreshPos(true)">Refresh</button>
+    <button class="tag-white" onclick="logoutPos()">Logout</button>
+  </div>
+</header>
+
+<div id="loginScreen" class="login-box">
+  <h2>Login Kasir Cabang</h2>
+  <p style="font-size:12px;color:#64748B;">Data transaksi tersimpan per ID akun kasir.</p>
+  <select id="loginBranch"></select>
+  <input type="text" id="loginUser" placeholder="Username Kasir (cth: kasir_maja)">
+  <input type="password" id="loginPin" placeholder="PIN (cth: 1234)">
+  <button class="btn-red" onclick="doLogin()">Masuk Kasir</button>
+</div>
+
+<div id="posScreen" class="app-wrap hidden">
+  <div>
+    <div class="card">
+      <div class="card-hd">
+        <span>Antrean Pesanan dari Web Customer (Self-Order)</span>
+        <span id="queueCount" class="tag-white" style="background:var(--red);color:#fff;">0 Antrean</span>
+      </div>
+      <div id="queueList" style="font-size:13px;color:#475569;">Belum ada pesanan masuk dari customer.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd"><span>Daftar Menu & Kontrol Ketersediaan (Sold Out / Tersedia)</span></div>
+      <div class="menu-grid" id="posMenuGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd"><span>Catat Kas Masuk / Keluar Operasional Cabang</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <select id="cashType">
+          <option value="PENGELUARAN">Kas Keluar / Pengeluaran</option>
+          <option value="PEMASUKAN">Kas Masuk Lainnya</option>
+        </select>
+        <input type="number" id="cashAmount" placeholder="Nominal (Rp)" min="1" style="flex:1;min-width:120px;">
+        <input type="text" id="cashNote" placeholder="Keterangan (wajib)" style="flex:2;min-width:160px;">
+        <button class="btn-blue" onclick="addCashEntry()">Simpan Kas</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd">
+        <span>Riwayat Transaksi & Kas Akun Ini</span>
+        <div style="display:flex;gap:8px;">
+          <select id="posFilter" onchange="posPage=1;renderPosHistory()">
+            <option value="ALL">Semua Kategori</option>
+            <option value="PEMASUKAN">Pemasukan</option>
+            <option value="PENGELUARAN">Pengeluaran</option>
+          </select>
+          <select id="posPageSize" onchange="posPage=1;renderPosHistory()">
+            <option value="50">50 / halaman</option>
+            <option value="100">100 / halaman</option>
+            <option value="200">200 / halaman</option>
+          </select>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>Waktu</th><th>Kategori</th><th>Keterangan</th><th>Nominal</th></tr></thead>
+        <tbody id="posHistoryBody"></tbody>
+      </table>
+      <div id="posPagination" style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;font-size:12px;"></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card" style="border-top:5px solid var(--blue);">
+      <div class="card-hd"><span>Keranjang Transaksi Kasir</span></div>
+      <div id="cartItems"><div style="color:#64748B;font-size:13px;">Keranjang kosong. Klik menu untuk menambah.</div></div>
+      <div style="margin-top:14px;display:flex;justify-content:space-between;font-size:16px;font-weight:800;">
+        <span>Total Bayar</span>
+        <span id="cartTotal" style="color:var(--red);">Rp 0</span>
+      </div>
+      <input type="number" id="payInput" placeholder="Uang Diterima (Rp)" style="width:100%;margin-top:10px;">
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <button class="btn-red" style="flex:1;" onclick="checkoutCart()">Proses & Cetak Struk</button>
+        <button onclick="clearCart()">Reset</button>
+      </div>
+      <div id="receiptBox" class="receipt hidden"></div>
+    </div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script src="shared-sync.js"></script>
+<script>
+const KASIR_SESSION_KEY = 'ALFARIZI_KASIR_SESSION_V3';
+let session = null;
+let cart = [];
+let posPage = 1;
+
+function fmtRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
+
+function ensureAccountBucket(db, accId, branchId) {
+  db.accountData = db.accountData || {};
+  if (!db.accountData[accId]) {
+    db.accountData[accId] = { branchId, transactions: [], orderQueue: [] };
+  }
+  return db.accountData[accId];
+}
+
+function initLoginDropdown() {
+  const db = loadLocalDB();
+  document.getElementById('loginBranch').innerHTML = (db.branches || []).map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+  const savedSess = localStorage.getItem(KASIR_SESSION_KEY);
+  if (savedSess) {
+    try {
+      const parsed = JSON.parse(savedSess);
+      const valid = (db.accounts || []).find(a => a.id === parsed.accountId);
+      if (valid) {
+        session = parsed;
+        document.getElementById('loginScreen').classList.add('hidden');
+        document.getElementById('posScreen').classList.remove('hidden');
+        renderPos(true);
+      }
+    } catch (_) {}
+  }
+}
+
+function doLogin() {
+  const db = loadLocalDB();
+  const branchId = document.getElementById('loginBranch').value;
+  const user = document.getElementById('loginUser').value.trim();
+  const pin = document.getElementById('loginPin').value.trim();
+  const acc = (db.accounts || []).find(a => a.branchId === branchId && a.username === user && a.pin === pin);
+  if (!acc) return alert('Login gagal! Periksa cabang, username, dan PIN (dikontrol oleh Sistem Induk).');
+  session = { accountId: acc.id, branchId: acc.branchId, username: acc.username };
+  localStorage.setItem(KASIR_SESSION_KEY, JSON.stringify(session));
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('posScreen').classList.remove('hidden');
+  renderPos(false);
+}
+
+function logoutPos() {
+  session = null;
+  cart = [];
+  localStorage.removeItem(KASIR_SESSION_KEY);
+  document.getElementById('posScreen').classList.add('hidden');
+  document.getElementById('loginScreen').classList.remove('hidden');
+}
+
+function addToCart(menuId) {
+  const db = loadLocalDB();
+  const br = db.branches.find(b => b.id === session.branchId);
+  const m = br?.menus.find(x => x.id === menuId);
+  if (!m || m.stock <= 0) return alert('Menu Sold Out / stok habis!');
+  const existing = cart.find(c => c.id === m.id);
+  const currentQty = existing ? existing.qty : 0;
+  if (currentQty + 1 > m.stock) return alert('Stok tidak mencukupi!');
+  if (existing) existing.qty += 1;
+  else cart.push({ id: m.id, name: m.name, price: m.price, qty: 1 });
+  renderCart();
+}
+
+function clearCart() { cart = []; renderCart(); }
+
+function renderCart() {
+  const el = document.getElementById('cartItems');
+  if (!cart.length) {
+    el.innerHTML = '<div style="color:#64748B;font-size:13px;">Keranjang kosong.</div>';
+    document.getElementById('cartTotal').textContent = 'Rp 0';
+    return;
+  }
+  el.innerHTML = cart.map(c => `<div class="cart-row"><span>${c.qty}x ${c.name}</span><strong>${fmtRp(c.qty * c.price)}</strong></div>`).join('');
+  const total = cart.reduce((a, c) => a + c.qty * c.price, 0);
+  document.getElementById('cartTotal').textContent = fmtRp(total);
+}
+
+async function checkoutCart() {
+  if (!cart.length) return alert('Keranjang masih kosong.');
+  const total = cart.reduce((a, c) => a + c.qty * c.price, 0);
+  const pay = Number(document.getElementById('payInput').value || total);
+  if (pay < total) return alert('Uang diterima kurang dari total bayar!');
+
+  const db = loadLocalDB();
+  const br = db.branches.find(b => b.id === session.branchId);
+  const bucket = ensureAccountBucket(db, session.accountId, br.id);
+  const noteParts = [];
+  let totalQty = 0;
+
+  cart.forEach(item => {
+    const m = br.menus.find(x => x.id === item.id);
+    if (m) {
+      m.stock = Math.max(0, m.stock - item.qty);
+      m.sold = (m.sold || 0) + item.qty;
+    }
+    totalQty += item.qty;
+    noteParts.push(`${item.qty}x ${item.name}`);
+  });
+
+  bucket.transactions.unshift({
+    id: 'tx_' + Date.now(),
+    time: new Date().toISOString(),
+    branchId: br.id,
+    branchName: br.name,
+    accountId: session.accountId,
+    type: 'PEMASUKAN',
+    note: noteParts.join(', '),
+    qty: totalQty,
+    amount: total
+  });
+  await cloudPushIfEnabled(db);
+
+  const rBox = document.getElementById('receiptBox');
+  rBox.classList.remove('hidden');
+  rBox.textContent = `=== STRUK ${db.companyName.toUpperCase()} ===\nCabang: ${br.name}\nKasir : ${session.username} (${session.accountId})\nWaktu : ${new Date().toLocaleString('id-ID')}\n------------------------------\n${noteParts.join('\n')}\n------------------------------\nTOTAL   : ${fmtRp(total)}\nBAYAR   : ${fmtRp(pay)}\nKEMBALI : ${fmtRp(pay - total)}\nTerima kasih atas kunjungan Anda!`;
+
+  cart = [];
+  document.getElementById('payInput').value = '';
+  renderPos(true);
+}
+
+async function toggleSoldOut(menuId) {
+  const db = loadLocalDB();
+  const br = db.branches.find(b => b.id === session.branchId);
+  const m = br?.menus.find(x => x.id === menuId);
+  if (!m) return;
+  m.stock = m.stock > 0 ? 0 : 15;
+  await cloudPushIfEnabled(db);
+  renderPos(true);
+}
+
+async function addCashEntry() {
+  const type = document.getElementById('cashType').value;
+  const amount = Number(document.getElementById('cashAmount').value);
+  const note = document.getElementById('cashNote').value.trim();
+  if (!amount || amount <= 0 || !note) return alert('Isi nominal dan keterangan kas!');
+  const db = loadLocalDB();
+  const br = db.branches.find(b => b.id === session.branchId);
+  const bucket = ensureAccountBucket(db, session.accountId, br.id);
+  bucket.transactions.unshift({
+    id: 'tx_' + Date.now(),
+    time: new Date().toISOString(),
+    branchId: br.id,
+    branchName: br.name,
+    accountId: session.accountId,
+    type, note, qty: 1, amount
+  });
+  await cloudPushIfEnabled(db);
+  document.getElementById('cashAmount').value = '';
+  document.getElementById('cashNote').value = '';
+  renderPos(true);
+}
+
+async function acceptQueueOrder(orderId) {
+  const db = loadLocalDB();
+  const bucket = ensureAccountBucket(db, session.accountId, session.branchId);
+  const ord = (bucket.orderQueue || []).find(o => o.id === orderId);
+  if (!ord) return;
+  cart = [...ord.items];
+  bucket.orderQueue = (bucket.orderQueue || []).filter(o => o.id !== orderId);
+  await cloudPushIfEnabled(db);
+  renderCart();
+  renderQueue(bucket);
+}
+
+function renderQueue(bucket) {
+  const list = bucket.orderQueue || [];
+  document.getElementById('queueCount').textContent = list.length + ' Antrean';
+  const el = document.getElementById('queueList');
+  if (!list.length) {
+    el.innerHTML = 'Belum ada antrean pesanan baru dari customer.';
+    return;
+  }
+  el.innerHTML = list.map(o => `
+    <div style="border:1px solid var(--border);border-radius:8px;padding:8px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <strong>${o.customerName || 'Customer'}</strong> - ${o.items.map(i => `${i.qty}x ${i.name}`).join(', ')}
+        <div style="color:var(--red);font-weight:700;">Total: ${fmtRp(o.total)}</div>
+      </div>
+      <button class="btn-blue" onclick="acceptQueueOrder('${o.id}')">Proses ke Kasir</button>
+    </div>`).join('');
+}
+
+function renderPos(preserveScroll = true) {
+  if (!session) return;
+  const prevScroll = window.scrollY;
+  const db = loadLocalDB();
+  const br = db.branches.find(b => b.id === session.branchId) || db.branches[0];
+  const bucket = ensureAccountBucket(db, session.accountId, br.id);
+
+  document.getElementById('posBranchTitle').textContent = `${br.name} — ${db.companyName}`;
+  document.getElementById('posUserSub').textContent = `Akun: ${session.username} (${session.accountId}) • Auto-refresh 90 dtk`;
+
+  const today = new Date().toISOString().slice(0, 10);
+  const daily = (bucket.transactions || [])
+    .filter(t => t.type === 'PEMASUKAN' && (t.time || '').slice(0, 10) === today)
+    .reduce((a, c) => a + Number(c.amount), 0);
+  document.getElementById('posDailyOmset').textContent = 'Omset Hari Ini: ' + fmtRp(daily);
+
+  document.getElementById('posMenuGrid').innerHTML = br.menus.map(m => {
+    const isSold = m.stock <= 0;
+    return `<div class="menu-item ${isSold ? 'soldout' : ''}">
+      <div>
+        <div style="font-weight:700;font-size:13px;">${m.name}</div>
+        <div style="font-size:11px;color:#64748B;">${m.category} | Stok: ${m.stock}</div>
+        <div class="menu-price">${fmtRp(m.price)}</div>
+      </div>
+      <div style="display:flex;gap:4px;margin-top:6px;">
+        <button class="btn-blue" style="flex:1;padding:6px;" onclick="addToCart('${m.id}')">${isSold ? 'Habis' : '+ Pilih'}</button>
+        <button style="padding:6px;" onclick="toggleSoldOut('${m.id}')">${isSold ? 'Ready' : 'SoldOut'}</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  renderQueue(bucket);
+  renderCart();
+  renderPosHistory(bucket.transactions || []);
+  if (preserveScroll) requestAnimationFrame(() => window.scrollTo({ top: prevScroll, behavior: 'instant' }));
+}
+
+function renderPosHistory(txListArg) {
+  if (!session) return;
+  const db = loadLocalDB();
+  const bucket = ensureAccountBucket(db, session.accountId, session.branchId);
+  const listAll = txListArg || bucket.transactions || [];
+  const filter = document.getElementById('posFilter').value;
+  const pageSize = Number(document.getElementById('posPageSize').value);
+  const list = listAll.filter(t => filter === 'ALL' || t.type === filter);
+  const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+  if (posPage > totalPages) posPage = totalPages;
+  const slice = list.slice((posPage - 1) * pageSize, posPage * pageSize);
+
+  document.getElementById('posHistoryBody').innerHTML = slice.map(t => `
+    <tr>
+      <td>${new Date(t.time).toLocaleTimeString('id-ID')}</td>
+      <td>${t.type}</td>
+      <td>${t.note}</td>
+      <td><strong>${fmtRp(t.amount)}</strong></td>
+    </tr>`).join('') || '<tr><td colspan="4">Belum ada transaksi di akun ini.</td></tr>';
+
+  document.getElementById('posPagination').innerHTML = `
+    <span>Hal ${posPage}/${totalPages} (${list.length} data)</span>
+    <div style="display:flex;gap:6px;">
+      <button onclick="posPage=Math.max(1,posPage-1);renderPosHistory()">Prev</button>
+      <button onclick="posPage=Math.min(${totalPages},posPage+1);renderPosHistory()">Next</button>
+    </div>`;
+}
+
+async function manualRefreshPos(showToast = false) {
+  await cloudPullIfEnabled();
+  renderPos(true);
+  if (showToast) alert('Data akun kasir berhasil di-refresh.');
+}
+
+window.addEventListener('storage', () => renderPos(true));
+initLoginDropdown();
+setInterval(() => manualRefreshPos(false), 90000);
+</script>
+</body>
+</html>
