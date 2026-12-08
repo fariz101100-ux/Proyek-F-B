@@ -498,9 +498,13 @@ async function processDepositWithdraw() {
   if (!note) return alert('WAJIB mengisi catatan/keterangan transaksi!');
 
   const db = loadLocalDB();
+  const currentDompet = Math.max(0, Number(db.modalDeposit || 0) - Number(db.totalWithdraw || 0));
   if (type === 'DEPOSIT') {
     db.modalDeposit = Number(db.modalDeposit || 0) + amount;
   } else {
+    if (amount > currentDompet) {
+      return alert(`Saldo Dompet Utama (${fmtRp(currentDompet)}) tidak mencukupi untuk withdraw ${fmtRp(amount)}.`);
+    }
     db.totalWithdraw = Number(db.totalWithdraw || 0) + amount;
   }
 
@@ -535,6 +539,7 @@ async function allocateCapitalToBranch() {
   }
 
   br.allocatedCapital = Number(br.allocatedCapital || 0) + amount;
+  db.modalDeposit = Math.max(0, Number(db.modalDeposit || 0) - amount);
   db.indukTransactions = db.indukTransactions || [];
   db.indukTransactions.unshift({
     id: 'tx_alloc_' + Date.now(),

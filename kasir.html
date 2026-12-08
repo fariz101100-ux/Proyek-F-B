@@ -884,6 +884,18 @@ async function confirmCloseShift() {
     const actualSetor = Math.min(setorAmt, Number(br.allocatedCapital || 0));
     br.allocatedCapital = Math.max(0, Number(br.allocatedCapital || 0) - actualSetor);
     db.modalDeposit = Number(db.modalDeposit || 0) + setorAmt;
+    bucket.transactions.unshift({
+      id: 'tx_kas_setor_' + Date.now(),
+      time: new Date().toISOString(),
+      branchId: br.id,
+      branchName: br.name,
+      accountId: session.accountId,
+      type: 'PENGELUARAN',
+      paymentMethod: 'KAS',
+      note: `[Setor ke Dompet Utama] Setoran hasil closing tgl ${br.openDate || '-'}`,
+      qty: 1,
+      amount: setorAmt
+    });
     db.indukTransactions = db.indukTransactions || [];
     db.indukTransactions.unshift({
       id: 'tx_setor_' + Date.now(),
