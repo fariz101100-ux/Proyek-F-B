@@ -1274,8 +1274,12 @@ function renderBranchDetail(dbArg, allTxsArg, branchIdArg) {
       <div class="mini-stat-val ${activeDayNet >= 0 ? 'pos' : 'neg'}">${fmtRp(activeDayNet)}</div>
     </div>`;
 
-  document.getElementById('branchClosingArchive').innerHTML = closings.length
-    ? closings.map(c => {
+  // Riwayat closingan harian otomatis difilter untuk buku/bulan berjalan (setelah monthlyResetCutoff)
+  // sehingga saat Tutup Buku & Reset Bulan Baru, riwayat hari bulan lalu ikut ter-reset bersih untuk bulan baru.
+  const dailyHistoryInCurrentBook = closings.filter(c => isAfterCutoff(c.closedAt || c.openDate));
+
+  document.getElementById('branchClosingArchive').innerHTML = dailyHistoryInCurrentBook.length
+    ? dailyHistoryInCurrentBook.map(c => {
         const wibFull = c.closedWibLabel || (c.closedAt ? formatHariTanggalWIB(new Date(c.closedAt)).full : '-');
         const cInc = Number(c.income || 0);
         const cExp = Number(c.expense || 0);
