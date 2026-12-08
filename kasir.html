@@ -666,18 +666,19 @@ async function checkoutCart() {
   const change = method === 'CASH' ? (pay - total) : 0;
   const rBox = document.getElementById('receiptBox');
   rBox.classList.remove('hidden');
-  rBox.textContent = `=== STRUK ${br.name.toUpperCase()} ===
-Kasir  : ${session.username}
-Waktu  : ${formatHariTanggalWIB(new Date()).full}
-Bayar  : ${method}
-------------------------------
-${noteParts.join('
-')}
-------------------------------
-TOTAL  : ${fmtRp(total)}
-${method === 'CASH' ? 'DITERIMA: ' + fmtRp(pay) + '
-KEMBALI: ' + fmtRp(change) : 'STATUS : QRIS'}
-Terima kasih!`;
+  const lines = [
+    `=== STRUK ${br.name.toUpperCase()} ===`,
+    `Kasir  : ${session.username}`,
+    `Waktu  : ${formatHariTanggalWIB(new Date()).full}`,
+    `Bayar  : ${method}`,
+    `------------------------------`,
+    ...noteParts,
+    `------------------------------`,
+    `TOTAL  : ${fmtRp(total)}`,
+    method === 'CASH' ? `DITERIMA: ${fmtRp(pay)}\nKEMBALI: ${fmtRp(change)}` : `STATUS : QRIS`,
+    `Terima kasih!`
+  ];
+  rBox.textContent = lines.join('\n');
 
   cart = [];
   document.getElementById('payInput').value = '';
