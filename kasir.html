@@ -553,13 +553,19 @@ function updatePosModalPricePreview() {
 }
 
 function openPosVariantModal(menuId) {
-  if (!session) return;
   const db = loadLocalDB();
-  const br = db.branches.find(b => b.id === session.branchId);
-  if (br && br.isOpen === false) return alert('Cabang sedang CLOSE. Klik OPEN terlebih dahulu untuk memulai transaksi.');
-  const m = br?.menus.find(x => x.id === menuId);
-  if (!m || m.stock <= 0) return alert('Menu Sold Out / stok habis!');
-  if (getCartQtyForMenu(menuId) + 1 > m.stock) return alert('Stok tidak mencukupi!');
+  if (!session && db.branches && db.branches[0]) {
+    const firstBr = db.branches[0];
+    const firstAcc = (db.accounts || []).find(a => a.branchId === firstBr.id);
+    session = { accountId: firstAcc ? firstAcc.id : 'acc_default', branchId: firstBr.id, username: firstAcc ? firstAcc.username : 'kasir' };
+  }
+  const br = (db.branches || []).find(b => b.id === (session && session.branchId)) || (db.branches || [])[0];
+  if (!br) return alert('Cabang belum tersedia.');
+  if (br.isOpen === false) return alert('Cabang sedang CLOSE. Klik OPEN terlebih dahulu untuk memulai transaksi.');
+  const m = (br.menus || []).find(x => x.id === menuId);
+  if (!m) return alert('Menu tidak ditemukan.');
+  if (Number(m.stock || 0) <= 0) return alert('Menu Sold Out / stok habis!');
+  if (getCartQtyForMenu(menuId) + 1 > Number(m.stock || 0)) return alert('Stok tidak mencukupi!');
 
   pendingPosMenuId = menuId;
   const vc = getNormalizedVariantConfig(br);

@@ -110,11 +110,6 @@ function getNormalizedVariantConfig(branchOrType, rawConfig) {
   };
 }
 
-function formatOptionPriceTag(price) {
-  const num = Math.max(0, Number(price || 0));
-  return num > 0 ? `+Rp ${num.toLocaleString('id-ID')}` : 'Gratis (Rp 0)';
-}
-
 function getDefaultAlfariziDB() {
   return {
     companyName: 'Al Farizi',

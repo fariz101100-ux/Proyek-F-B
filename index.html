@@ -286,9 +286,10 @@
           </select>
         </div>
         <div class="form-row">
-          <input type="text" id="varOptionNameInput" placeholder="Nama opsi (cth: Keju Mozarella / Extra Shot / Pedas Level 5)">
-          <input type="number" id="varOptionPriceInput" placeholder="Harga tambahan Rp (0 = Gratis)" min="0" value="0">
+          <input type="text" id="varOptionNameInput" placeholder="Nama varian / toping / rasa / ukuran (cth: Keju Mozarella)">
+          <input type="number" id="varOptionPriceInput" placeholder="Harga Rp (0 = Gratis)" min="0" value="0">
           <button class="btn-blue" onclick="upsertBranchOptionItem()">+ Simpan Opsi</button>
+          <button class="btn-green" type="button" onclick="prepareQuickAddOption()">+ Tambah Varian Lain</button>
         </div>
         <div class="sub-title" style="margin-bottom:8px;">Isi harga <strong>0</strong> atau kosongkan agar <strong>Gratis</strong>, atau isi nominal Rupiah untuk menambah total harga pesanan.</div>
         <div id="variantOptionListBox" style="border:1px solid var(--border);border-radius:8px;padding:10px;background:rgba(15,23,42,0.45);margin-bottom:8px;"></div>
