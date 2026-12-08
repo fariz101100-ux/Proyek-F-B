@@ -998,7 +998,16 @@ function renderPos(preserveScroll = true) {
   }
   document.getElementById('posShiftDateLabel').textContent = 'Tgl Open: ' + (br.openDate || '-');
 
-  const txs = bucket.transactions || [];
+  br.monthlyResetCutoff = br.monthlyResetCutoff || null;
+  const cutoffTime = br.monthlyResetCutoff ? new Date(br.monthlyResetCutoff).getTime() : 0;
+  const isAfterCutoff = (isoOrDateStr) => {
+    if (!cutoffTime) return true;
+    const t = new Date(isoOrDateStr || 0).getTime();
+    return !isNaN(t) && t >= cutoffTime;
+  };
+
+  const rawTxs = (bucket.transactions || []).filter(t => isAfterCutoff(t.time));
+  const txs = rawTxs.filter(t => !(t.type === 'PEMASUKAN' && String(t.note || '').includes('Saldo masuk dari Dompet Utama (Penyaluran Modal)')));
   const totalIn = txs.filter(t => t.type === 'PEMASUKAN').reduce((a, c) => a + Number(c.amount || 0), 0);
   const cashIn = txs.filter(t => t.type === 'PEMASUKAN' && (t.paymentMethod || 'CASH') === 'CASH').reduce((a, c) => a + Number(c.amount || 0), 0);
   const qrisIn = txs.filter(t => t.type === 'PEMASUKAN' && t.paymentMethod === 'QRIS').reduce((a, c) => a + Number(c.amount || 0), 0);

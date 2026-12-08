@@ -95,6 +95,7 @@
     <button onclick="document.getElementById('importFile').click()">Import JSON</button>
     <input type="file" id="importFile" accept=".json" class="hidden" onchange="importData(event)">
     <button onclick="toggleTheme()">Tema Gelap/Terang</button>
+    <button class="btn-red" onclick="resetEntireSystemToZero()">⚡ Reset Total Sistem Ke Nol</button>
   </div>
 </header>
 
@@ -1616,6 +1617,46 @@ function exportBranchDailyClosingsCSV() {
   const dateStr = formatHariTanggalWIB(new Date()).isoDateWIB;
   const cleanBranchName = br.name.replace(/[^a-zA-Z0-9_-]/g, '_');
   downloadCSV(`Laporan_Closing_Harian_${cleanBranchName}_${dateStr}.csv`, headers, rows);
+}
+
+
+async function resetEntireSystemToZero() {
+  if (!confirm('⚠️ PERINGATAN BERSAMA: Apakah Anda yakin ingin MERESET KESELURUHANN SISTEM KE NOL?\n\nSemua Dompet Utama, Saldo Cabang, Modal Disalurkan, dan Riwayat Transaksi Kasir akan dibersihkan/dinolkan kembali agar Anda bisa mencoba dari awal secara bersih.')) {
+    return;
+  }
+  const pass = prompt('Ketik "RESET" untuk mengonfirmasi pembersihan total:');
+  if (pass !== 'RESET') return alert('Batal reset.');
+
+  const db = loadLocalDB();
+  db.modalDeposit = 0;
+  db.totalWithdraw = 0;
+  db.indukModalDeposit = 0;
+  db.indukTotalWithdraw = 0;
+  db.kasirSetoranTotal = 0;
+  db.indukTransactions = [];
+
+  const nowIso = new Date().toISOString();
+
+  (db.branches || []).forEach(b => {
+    b.allocatedCapital = 0;
+    b.totalSetorDompetUtama = 0;
+    b.monthlyResetCutoff = nowIso;
+    b.closings = [];
+    b.rawMaterials = [];
+    (b.menus || []).forEach(m => { m.sold = 0; });
+  });
+
+  Object.keys(db.accountData || {}).forEach(accId => {
+    if (db.accountData[accId]) {
+      db.accountData[accId].transactions = [];
+      db.accountData[accId].orderQueue = [];
+      db.accountData[accId].archivedDays = [];
+    }
+  });
+
+  await cloudPushIfEnabled(db);
+  alert('✅ KESELURUHAN SISTEM & KASIR BERHASIL DI-RESET KE NOL! Anda dapat mulai mencoba deposit, penyaluran modal, dan pesanan dari nol.');
+  renderAll(true);
 }
 
 </script>
