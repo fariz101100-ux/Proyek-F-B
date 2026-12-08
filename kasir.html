@@ -3,132 +3,423 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Web Kasir (POS) - Alfamart Theme</title>
+<title>Kasir Cabang</title>
 <style>
-  :root { --red: #ED1C24; --blue: #005BAA; --white: #FFFFFF; --bg: #F3F6FA; --text: #1E293B; --border: #CBD5E1; }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
-  body { background: var(--bg); color: var(--text); }
-  header {
-    background: linear-gradient(90deg, var(--red) 0%, var(--red) 55%, var(--blue) 55%, var(--blue) 100%);
-    color: var(--white); padding: 14px 22px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+  :root {
+    --red: #DC2626;
+    --red-dark: #991B1B;
+    --red-soft: #FEF2F2;
+    --white: #FFFFFF;
+    --bg: #FFF5F5;
+    --text: #1F2937;
+    --muted: #6B7280;
+    --border: #FECACA;
   }
-  .tag-white { background: var(--white); color: var(--blue); font-weight: 800; padding: 5px 10px; border-radius: 6px; font-size: 12px; }
-  button, select, input { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding-bottom: 48px; }
+  header {
+    background: linear-gradient(135deg, var(--red-dark) 0%, var(--red) 100%);
+    color: var(--white);
+    padding: 15px 22px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 4px 14px rgba(153, 27, 27, 0.16);
+  }
+  .branch-title { font-size: 20px; font-weight: 800; }
+  .clock-sub { font-size: 12px; color: #FEE2E2; margin-top: 2px; }
+  .pill-btn {
+    background: var(--white);
+    color: var(--red-dark);
+    border: 1px solid #FCA5A5;
+    font-weight: 800;
+    padding: 7px 13px;
+    border-radius: 8px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .pill-btn:hover { background: var(--red-soft); }
+  .status-pill {
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    border: 1px solid var(--white);
+  }
+  .status-open { background: var(--white); color: var(--red-dark); }
+  .status-closed { background: #7F1D1D; color: var(--white); }
+
+  button, select, input, textarea {
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid #FCA5A5;
+    font-size: 13px;
+    background: var(--white);
+    color: var(--text);
+  }
   button { cursor: pointer; font-weight: 700; }
-  .btn-red { background: var(--red); color: #fff; border: none; }
-  .btn-blue { background: var(--blue); color: #fff; border: none; }
-  .login-box { max-width: 400px; margin: 60px auto; background: #fff; padding: 24px; border-radius: 14px; border-top: 6px solid var(--red); box-shadow: 0 8px 24px rgba(0,0,0,.08); }
-  .login-box h2 { color: var(--blue); margin-bottom: 6px; }
+  .btn-red { background: var(--red); color: var(--white); border: none; }
+  .btn-red:hover { background: var(--red-dark); }
+  .btn-outline-red { background: var(--white); color: var(--red-dark); border: 1.5px solid var(--red); }
+  .btn-outline-red:hover { background: var(--red-soft); }
+
+  .login-box {
+    max-width: 410px;
+    margin: 56px auto;
+    background: var(--white);
+    padding: 26px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    border-top: 6px solid var(--red);
+    box-shadow: 0 10px 26px rgba(185, 28, 28, 0.1);
+  }
+  .login-box h2 { color: var(--red-dark); margin-bottom: 6px; }
   .login-box input, .login-box select, .login-box button { width: 100%; margin-top: 10px; }
 
-  .app-wrap { max-width: 1360px; margin: 18px auto; padding: 0 18px; display: grid; grid-template-columns: 2fr 1fr; gap: 18px; }
-  @media (max-width: 900px) { .app-wrap { grid-template-columns: 1fr; } }
-  .card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
-  .card-hd { font-weight: 800; color: var(--blue); border-bottom: 2px solid var(--red); padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+  /* 2 Kolom Utama Setelah Login */
+  .two-col-wrap {
+    max-width: 1380px;
+    margin: 18px auto;
+    padding: 0 18px;
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 980px) { .two-col-wrap { grid-template-columns: 1fr; } }
 
-  .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; }
-  .menu-item { border: 1.5px solid var(--border); border-radius: 10px; padding: 10px; background: #fff; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
-  .menu-item.soldout { opacity: .55; background: #FEE2E2; border-color: var(--red); }
+  .card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 8px rgba(220, 38, 38, 0.04);
+  }
+  .card-hd {
+    font-weight: 800;
+    color: var(--red-dark);
+    border-bottom: 2px solid var(--red);
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .mini-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+  .mini-box {
+    background: var(--red-soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .mini-lbl { font-size: 11px; font-weight: 700; color: var(--red-dark); text-transform: uppercase; }
+  .mini-val { font-size: 16px; font-weight: 800; color: var(--text); margin-top: 3px; }
+
+  .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; }
+  .menu-item {
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    background: var(--white);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .menu-item.soldout { opacity: .6; background: #FEE2E2; border-color: var(--red); }
   .menu-price { color: var(--red); font-weight: 800; font-size: 14px; }
-  .cart-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px dashed var(--border); font-size: 13px; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { padding: 8px; border-bottom: 1px solid var(--border); text-align: left; }
-  th { background: #EFF6FF; color: var(--blue); font-size: 11px; text-transform: uppercase; }
+  .qty-row { display: flex; gap: 5px; align-items: center; margin-top: 4px; }
+  .cart-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 0;
+    border-bottom: 1px dashed var(--border);
+    font-size: 13px;
+    gap: 8px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { padding: 7px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { background: var(--red-soft); color: var(--red-dark); font-size: 11px; text-transform: uppercase; }
   .hidden { display: none !important; }
-  .receipt { background: #FFFBEB; border: 1px dashed #D97706; padding: 12px; border-radius: 8px; margin-top: 10px; font-family: monospace; font-size: 12px; white-space: pre-line; }
+  .receipt {
+    background: #FFFBEB;
+    border: 1px dashed var(--red);
+    padding: 12px;
+    border-radius: 8px;
+    margin-top: 10px;
+    font-family: monospace;
+    font-size: 12px;
+    white-space: pre-line;
+  }
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 95;
+    padding: 16px;
+  }
+  .modal-card {
+    background: var(--white);
+    border: 2px solid var(--red);
+    border-radius: 14px;
+    max-width: 480px;
+    width: 100%;
+    padding: 20px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .opt-group { margin-bottom: 11px; }
+  .opt-label { font-size: 12px; font-weight: 800; color: var(--red-dark); display: block; margin-bottom: 4px; }
+  .opt-select { width: 100%; }
+  .scroll-box { max-height: 220px; overflow-y: auto; }
 </style>
 </head>
 <body>
 <header>
-  <div style="display:flex;align-items:center;gap:10px;">
-    <span class="tag-white">KASIR POS</span>
-    <div>
-      <div id="posBranchTitle" style="font-weight:800;font-size:16px;">Terminal Kasir Cabang</div>
-      <div id="posUserSub" style="font-size:12px;">Silakan login akun kasir</div>
-    </div>
+  <div>
+    <div id="posBranchTitle" class="branch-title">Kasir Cabang</div>
+    <div id="posClockSub" class="clock-sub">Memuat hari, tanggal & waktu WIB...</div>
   </div>
-  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-    <span id="posDailyOmset" class="tag-white">Omset Hari Ini: Rp 0</span>
-    <button class="tag-white" onclick="manualRefreshPos(true)">Refresh</button>
-    <button class="tag-white" onclick="logoutPos()">Logout</button>
+  <div id="posHeaderActions" class="hidden" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+    <span id="shiftStatusBadge" class="status-pill status-open">OPEN</span>
+    <button class="pill-btn" onclick="openShiftActionModal()">OPEN / CLOSE</button>
+    <button class="pill-btn" onclick="openOpsModal()">Operasional</button>
+    <button class="pill-btn" onclick="manualRefreshPos(true)">Refresh</button>
+    <button class="pill-btn" onclick="logoutPos()">Logout</button>
   </div>
 </header>
 
 <div id="loginScreen" class="login-box">
   <h2>Login Kasir Cabang</h2>
-  <p style="font-size:12px;color:#64748B;">Data transaksi tersimpan per ID akun kasir.</p>
+  <p style="font-size:12px;color:var(--muted);margin-top:4px;">Data transaksi & shift tersimpan per akun cabang masing-masing.</p>
   <select id="loginBranch"></select>
   <input type="text" id="loginUser" placeholder="Username Kasir (cth: kasir_maja)">
   <input type="password" id="loginPin" placeholder="PIN (cth: 1234)">
-  <button class="btn-red" onclick="doLogin()">Masuk Kasir</button>
+  <button class="btn-red" style="margin-top:12px;" onclick="doLogin()">Masuk Kasir</button>
 </div>
 
-<div id="posScreen" class="app-wrap hidden">
+<!-- 2 KOLOM UTAMA SETELAH LOGIN -->
+<div id="posScreen" class="two-col-wrap hidden">
+  <!-- KOLOM 1: DASHBOARD KASIR -->
   <div>
     <div class="card">
       <div class="card-hd">
-        <span>Antrean Pesanan dari Web Customer (Self-Order)</span>
-        <span id="queueCount" class="tag-white" style="background:var(--red);color:#fff;">0 Antrean</span>
+        <span>Dashboard Kasir</span>
+        <span id="posShiftDateLabel" style="font-size:11px;color:var(--muted);"></span>
       </div>
-      <div id="queueList" style="font-size:13px;color:#475569;">Belum ada pesanan masuk dari customer.</div>
-    </div>
+      <div class="mini-grid">
+        <div class="mini-box">
+          <div class="mini-lbl">Kas Aktif Cabang</div>
+          <div class="mini-val" id="posBranchCash">Rp 0</div>
+        </div>
+        <div class="mini-box">
+          <div class="mini-lbl">Total Dana Masuk (Cash + QRIS)</div>
+          <div class="mini-val" id="posTotalIn">Rp 0</div>
+        </div>
+        <div class="mini-box">
+          <div class="mini-lbl">Masuk Cash / QRIS</div>
+          <div class="mini-val" style="font-size:13px;" id="posCashQrisSplit">Cash: Rp 0 | QRIS: Rp 0</div>
+        </div>
+        <div class="mini-box">
+          <div class="mini-lbl">Total Dana Keluar</div>
+          <div class="mini-val" id="posTotalOut">Rp 0</div>
+        </div>
+      </div>
 
-    <div class="card">
-      <div class="card-hd"><span>Daftar Menu & Kontrol Ketersediaan (Sold Out / Tersedia)</span></div>
-      <div class="menu-grid" id="posMenuGrid"></div>
-    </div>
-
-    <div class="card">
-      <div class="card-hd"><span>Catat Kas Masuk / Keluar Operasional Cabang</span></div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;">
-        <select id="cashType">
-          <option value="PENGELUARAN">Kas Keluar / Pengeluaran</option>
-          <option value="PEMASUKAN">Kas Masuk Lainnya</option>
-        </select>
-        <input type="number" id="cashAmount" placeholder="Nominal (Rp)" min="1" style="flex:1;min-width:120px;">
-        <input type="text" id="cashNote" placeholder="Keterangan (wajib)" style="flex:2;min-width:160px;">
-        <button class="btn-blue" onclick="addCashEntry()">Simpan Kas</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <button class="btn-red" style="flex:1;" onclick="openOpsModal()">+ Dana Operasional (Catatan Wajib)</button>
+        <button class="btn-outline-red" style="flex:1;" onclick="openShiftActionModal()">Proses OPEN / CLOSE Hari Ini</button>
       </div>
     </div>
 
     <div class="card">
       <div class="card-hd">
-        <span>Riwayat Transaksi & Kas Akun Ini</span>
-        <div style="display:flex;gap:8px;">
-          <select id="posFilter" onchange="posPage=1;renderPosHistory()">
-            <option value="ALL">Semua Kategori</option>
-            <option value="PEMASUKAN">Pemasukan</option>
-            <option value="PENGELUARAN">Pengeluaran</option>
-          </select>
-          <select id="posPageSize" onchange="posPage=1;renderPosHistory()">
-            <option value="50">50 / halaman</option>
-            <option value="100">100 / halaman</option>
-            <option value="200">200 / halaman</option>
-          </select>
-        </div>
+        <span>Catatan Dana Lainnya & Transaksi Kasir / Customer</span>
+        <select id="posFilter" onchange="posPage=1;renderPosHistory()">
+          <option value="ALL">Semua</option>
+          <option value="PEMASUKAN">Pemasukan</option>
+          <option value="PENGELUARAN">Pengeluaran</option>
+        </select>
       </div>
-      <table>
-        <thead><tr><th>Waktu</th><th>Kategori</th><th>Keterangan</th><th>Nominal</th></tr></thead>
-        <tbody id="posHistoryBody"></tbody>
-      </table>
-      <div id="posPagination" style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;font-size:12px;"></div>
+      <div class="scroll-box">
+        <table>
+          <thead><tr><th>Waktu</th><th>Jenis</th><th>Catatan / Metode</th><th>Nominal</th></tr></thead>
+          <tbody id="posHistoryBody"></tbody>
+        </table>
+      </div>
+      <div id="posPagination" style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;font-size:11px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd"><span>Cek Daftar Menu, Stok & Harga (Detail)</span></div>
+      <div class="scroll-box">
+        <table>
+          <thead><tr><th>Menu</th><th>Kategori</th><th>Harga</th><th>Stok</th><th>Status</th></tr></thead>
+          <tbody id="posDetailMenuBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd"><span>Riwayat Closingan & Catatan Hari Sebelumnya</span></div>
+      <div id="closingHistoryList" style="font-size:12px;color:var(--muted);">Belum ada riwayat closingan tersimpan.</div>
     </div>
   </div>
 
+  <!-- KOLOM 2: MENU PEMESANAN, ANTREAN & CHECKOUT -->
   <div>
-    <div class="card" style="border-top:5px solid var(--blue);">
-      <div class="card-hd"><span>Keranjang Transaksi Kasir</span></div>
-      <div id="cartItems"><div style="color:#64748B;font-size:13px;">Keranjang kosong. Klik menu untuk menambah.</div></div>
-      <div style="margin-top:14px;display:flex;justify-content:space-between;font-size:16px;font-weight:800;">
-        <span>Total Bayar</span>
+    <div class="card">
+      <div class="card-hd">
+        <span>Antrean Pesanan Customer</span>
+        <span id="queueCount" style="background:var(--red);color:#fff;padding:3px 9px;border-radius:999px;font-size:11px;">0 Antrean</span>
+      </div>
+      <div id="queueList" style="font-size:13px;color:var(--muted);">Belum ada pesanan masuk dari customer.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd"><span>Menu Pemesanan Cabang</span></div>
+      <div class="menu-grid" id="posMenuGrid"></div>
+    </div>
+
+    <div class="card" style="border-top:5px solid var(--red);">
+      <div class="card-hd"><span>Keranjang & Pembayaran Kasir</span></div>
+      <div id="cartItems"><div style="color:var(--muted);font-size:13px;">Keranjang kosong. Klik + pada menu untuk menambah.</div></div>
+      <div style="margin-top:12px;display:flex;justify-content:space-between;font-size:16px;font-weight:800;">
+        <span>Total Tagihan</span>
         <span id="cartTotal" style="color:var(--red);">Rp 0</span>
       </div>
-      <input type="number" id="payInput" placeholder="Uang Diterima (Rp)" style="width:100%;margin-top:10px;">
-      <div style="display:flex;gap:8px;margin-top:10px;">
+
+      <div style="margin-top:10px;">
+        <label style="font-size:12px;font-weight:800;color:var(--red-dark);display:block;margin-bottom:4px;">Metode Pembayaran</label>
+        <select id="payMethod" style="width:100%;" onchange="toggleCashInputState()">
+          <option value="CASH">CASH (Tunai)</option>
+          <option value="QRIS">QRIS (Disiapkan Kasir)</option>
+        </select>
+      </div>
+
+      <div id="cashPayWrap" style="margin-top:10px;">
+        <input type="number" id="payInput" placeholder="Nominal Uang Diterima (Rp)" style="width:100%;" oninput="previewChange()">
+        <div id="changePreview" style="font-size:12px;font-weight:700;color:var(--red-dark);margin-top:5px;">Kembalian: Rp 0</div>
+      </div>
+
+      <div id="qrisPayWrap" class="hidden" style="margin-top:10px;background:var(--red-soft);border:1px solid var(--border);padding:10px;border-radius:8px;font-size:12px;color:var(--red-dark);">
+        <strong>Pembayaran QRIS:</strong> Silakan siapkan & arahkan customer melakukan scan QRIS sesuai nominal tagihan sebelum klik Proses & Cetak Struk.
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:12px;">
         <button class="btn-red" style="flex:1;" onclick="checkoutCart()">Proses & Cetak Struk</button>
-        <button onclick="clearCart()">Reset</button>
+        <button class="btn-outline-red" onclick="clearCart()">Reset</button>
       </div>
       <div id="receiptBox" class="receipt hidden"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PILIH VARIAN, RASA, TOPING, UKURAN & EXTRA KOPI -->
+<div id="posVariantModal" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <div class="card-hd" id="posVariantTitle">Pilih Varian Menu</div>
+    <div class="opt-group">
+      <label class="opt-label">Varian</label>
+      <select id="posOptVariant" class="opt-select"></select>
+    </div>
+    <div class="opt-group">
+      <label class="opt-label">Rasa</label>
+      <select id="posOptFlavor" class="opt-select"></select>
+    </div>
+    <div class="opt-group">
+      <label class="opt-label">Toping</label>
+      <select id="posOptTopping" class="opt-select"></select>
+    </div>
+    <div class="opt-group">
+      <label class="opt-label">Ukuran</label>
+      <select id="posOptSize" class="opt-select"></select>
+    </div>
+    <div id="posCoffeeExtraGroup" class="opt-group hidden">
+      <label class="opt-label">Coffee Shop (Extra Ice / Extra Espresso)</label>
+      <select id="posOptCoffeeExtra" class="opt-select"></select>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px;">
+      <button class="btn-red" style="flex:1;" onclick="confirmPosVariantAdd()">+ Tambah ke Keranjang</button>
+      <button class="btn-outline-red" onclick="closePosVariantModal()">Batal</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL OPERASIONAL KASIR (NOMINAL, KETERANGAN, CATATAN WAJIB) -->
+<div id="opsModal" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <div class="card-hd"><span>Kebutuhan Operasional Kasir</span></div>
+    <div class="opt-group">
+      <label class="opt-label">Jenis Kas</label>
+      <select id="opsType" class="opt-select">
+        <option value="PENGELUARAN">Pengeluaran Modal Cabang (Keluar)</option>
+        <option value="PEMASUKAN">Pemasukan Kas Lainnya (Masuk)</option>
+      </select>
+    </div>
+    <div class="opt-group">
+      <label class="opt-label">Nominal (Rp)</label>
+      <input type="number" id="opsAmount" class="opt-select" placeholder="Contoh: 50000" min="1">
+    </div>
+    <div class="opt-group">
+      <label class="opt-label">Keterangan</label>
+      <input type="text" id="opsDesc" class="opt-select" placeholder="Contoh: Beli es batu / plastik / gas">
+    </div>
+    <div class="opt-group">
+      <label class="opt-label">Catatan Wajib (Wajib diisi sebelum diproses)</label>
+      <textarea id="opsNote" rows="2" class="opt-select" placeholder="Wajib tuliskan catatan pertanggungjawaban operasional..."></textarea>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px;">
+      <button class="btn-red" style="flex:1;" onclick="submitOperationalCash()">Proses Transaksi Operasional</button>
+      <button class="btn-outline-red" onclick="closeOpsModal()">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL OPEN / CLOSE & CLOSINGAN -->
+<div id="shiftModal" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <div class="card-hd"><span id="shiftModalTitle">Status Cabang OPEN / CLOSE</span></div>
+    <div id="openShiftForm" class="hidden">
+      <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Aktifkan status OPEN untuk tanggal operasional cabang.</p>
+      <div class="opt-group">
+        <label class="opt-label">Tanggal Open</label>
+        <input type="date" id="openDateInput" class="opt-select">
+      </div>
+      <div class="opt-group">
+        <label class="opt-label">Catatan Stok Bahan Baku Awal (Opsional)</label>
+        <textarea id="openStockNote" rows="2" class="opt-select" placeholder="Catatan bahan baku saat buka cabang..."></textarea>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <button class="btn-red" style="flex:1;" onclick="confirmOpenShift()">Konfirmasi OPEN Cabang</button>
+        <button class="btn-outline-red" onclick="closeShiftModal()">Batal</button>
+      </div>
+    </div>
+
+    <div id="closeShiftForm" class="hidden">
+      <div id="closingSummaryPreview" style="background:var(--red-soft);border:1px solid var(--border);padding:10px;border-radius:8px;font-size:12px;margin-bottom:10px;"></div>
+      <div class="opt-group">
+        <label class="opt-label">Catatan Stok Bahan Baku Saat Closing</label>
+        <textarea id="closeRawStockInput" rows="2" class="opt-select" placeholder="Contoh: Sisa beras 10kg, kopi 2kg, es batu habis..."></textarea>
+      </div>
+      <div class="opt-group">
+        <label class="opt-label">Setor Hasil Laba Bersih / Kas ke Dompet Utama (Rp) — Opsional</label>
+        <input type="number" id="closeSetorAmount" class="opt-select" placeholder="0 jika belum disetor saat closing" min="0">
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <button class="btn-red" style="flex:1;" onclick="confirmCloseShift()">CLOSE & Simpan Closingan</button>
+        <button class="btn-outline-red" onclick="closeShiftModal()">Batal</button>
+      </div>
     </div>
   </div>
 </div>
@@ -136,18 +427,25 @@
 <script src="config.js"></script>
 <script src="shared-sync.js"></script>
 <script>
-const KASIR_SESSION_KEY = 'ALFARIZI_KASIR_SESSION_V3';
+const KASIR_SESSION_KEY = 'ALFARIZI_KASIR_SESSION_V4';
 let session = null;
 let cart = [];
 let posPage = 1;
+let pendingPosMenuId = null;
 
 function fmtRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
+
+function updatePosClockWIB() {
+  const info = formatHariTanggalWIB(new Date());
+  document.getElementById('posClockSub').textContent = info.full;
+}
 
 function ensureAccountBucket(db, accId, branchId) {
   db.accountData = db.accountData || {};
   if (!db.accountData[accId]) {
-    db.accountData[accId] = { branchId, transactions: [], orderQueue: [] };
+    db.accountData[accId] = { branchId, transactions: [], orderQueue: [], archivedDays: [] };
   }
+  db.accountData[accId].archivedDays = db.accountData[accId].archivedDays || [];
   return db.accountData[accId];
 }
 
@@ -158,11 +456,12 @@ function initLoginDropdown() {
   if (savedSess) {
     try {
       const parsed = JSON.parse(savedSess);
-      const valid = (db.accounts || []).find(a => a.id === parsed.accountId);
+      const valid = (db.accounts || []).find(a => a.id === parsed.accountId && a.branchId === parsed.branchId);
       if (valid) {
         session = parsed;
         document.getElementById('loginScreen').classList.add('hidden');
         document.getElementById('posScreen').classList.remove('hidden');
+        document.getElementById('posHeaderActions').classList.remove('hidden');
         renderPos(true);
       }
     } catch (_) {}
@@ -175,11 +474,12 @@ function doLogin() {
   const user = document.getElementById('loginUser').value.trim();
   const pin = document.getElementById('loginPin').value.trim();
   const acc = (db.accounts || []).find(a => a.branchId === branchId && a.username === user && a.pin === pin);
-  if (!acc) return alert('Login gagal! Periksa cabang, username, dan PIN (dikontrol oleh Sistem Induk).');
+  if (!acc) return alert('Login gagal! Periksa cabang, username, dan PIN.');
   session = { accountId: acc.id, branchId: acc.branchId, username: acc.username };
   localStorage.setItem(KASIR_SESSION_KEY, JSON.stringify(session));
   document.getElementById('loginScreen').classList.add('hidden');
   document.getElementById('posScreen').classList.remove('hidden');
+  document.getElementById('posHeaderActions').classList.remove('hidden');
   renderPos(false);
 }
 
@@ -188,44 +488,153 @@ function logoutPos() {
   cart = [];
   localStorage.removeItem(KASIR_SESSION_KEY);
   document.getElementById('posScreen').classList.add('hidden');
+  document.getElementById('posHeaderActions').classList.add('hidden');
   document.getElementById('loginScreen').classList.remove('hidden');
+  document.getElementById('posBranchTitle').textContent = 'Kasir Cabang';
 }
 
-function addToCart(menuId) {
+function getCartQtyForMenu(menuId) {
+  return cart.filter(c => c.id === menuId).reduce((a, b) => a + b.qty, 0);
+}
+
+function openPosVariantModal(menuId) {
+  if (!session) return;
   const db = loadLocalDB();
   const br = db.branches.find(b => b.id === session.branchId);
+  if (br && br.isOpen === false) return alert('Cabang sedang CLOSE. Klik OPEN terlebih dahulu untuk memulai transaksi.');
   const m = br?.menus.find(x => x.id === menuId);
   if (!m || m.stock <= 0) return alert('Menu Sold Out / stok habis!');
-  const existing = cart.find(c => c.id === m.id);
-  const currentQty = existing ? existing.qty : 0;
-  if (currentQty + 1 > m.stock) return alert('Stok tidak mencukupi!');
-  if (existing) existing.qty += 1;
-  else cart.push({ id: m.id, name: m.name, price: m.price, qty: 1 });
-  renderCart();
+  if (getCartQtyForMenu(menuId) + 1 > m.stock) return alert('Stok tidak mencukupi!');
+
+  pendingPosMenuId = menuId;
+  const vc = Object.assign({}, getDefaultVariantConfig(br.type), br.variantConfig || {});
+  document.getElementById('posVariantTitle').textContent = `Opsi Menu: ${m.name}`;
+  document.getElementById('posOptVariant').innerHTML = (vc.variants || ['Original']).map(v => `<option value="${v}">${v}</option>`).join('');
+  document.getElementById('posOptFlavor').innerHTML = (vc.flavors || ['Original']).map(v => `<option value="${v}">${v}</option>`).join('');
+  document.getElementById('posOptTopping').innerHTML = (vc.toppings || ['Tanpa Topping']).map(v => `<option value="${v}">${v}</option>`).join('');
+  document.getElementById('posOptSize').innerHTML = (vc.sizes || ['Normal', 'Large']).map(v => `<option value="${v}">${v}</option>`).join('');
+
+  const isCoffee = /coffee|kopi|brew/i.test(br.type || '') || /kopi|espresso|latte|matcha|coffee/i.test(m.category || '') || /kopi|espresso|latte|matcha/i.test(m.name || '');
+  const grp = document.getElementById('posCoffeeExtraGroup');
+  if (isCoffee) {
+    grp.classList.remove('hidden');
+    document.getElementById('posOptCoffeeExtra').innerHTML = (vc.coffeeExtras || ['Tanpa Extra', 'Extra Ice', 'Extra Espresso']).map(v => `<option value="${v}">${v}</option>`).join('');
+  } else {
+    grp.classList.add('hidden');
+  }
+  document.getElementById('posVariantModal').classList.remove('hidden');
 }
 
-function clearCart() { cart = []; renderCart(); }
+function closePosVariantModal() {
+  pendingPosMenuId = null;
+  document.getElementById('posVariantModal').classList.add('hidden');
+}
+
+function confirmPosVariantAdd() {
+  if (!pendingPosMenuId || !session) return;
+  const db = loadLocalDB();
+  const br = db.branches.find(b => b.id === session.branchId);
+  const m = br?.menus.find(x => x.id === pendingPosMenuId);
+  if (!m) return closePosVariantModal();
+
+  const variant = document.getElementById('posOptVariant').value;
+  const flavor = document.getElementById('posOptFlavor').value;
+  const topping = document.getElementById('posOptTopping').value;
+  const size = document.getElementById('posOptSize').value;
+  const coffeeExtra = document.getElementById('posCoffeeExtraGroup').classList.contains('hidden') ? '' : document.getElementById('posOptCoffeeExtra').value;
+  const optText = [variant, flavor !== 'Original' ? 'Rasa: ' + flavor : '', topping !== 'Tanpa Topping' ? 'Toping: ' + topping : '', size, coffeeExtra && coffeeExtra !== 'Tanpa Extra' ? coffeeExtra : ''].filter(Boolean).join(', ');
+  const lineKey = `${m.id}__${optText}`;
+
+  const existing = cart.find(c => c.lineKey === lineKey);
+  if (existing) existing.qty += 1;
+  else cart.push({ lineKey, id: m.id, name: m.name, price: m.price, qty: 1, optionSummary: optText });
+
+  closePosVariantModal();
+  renderCart();
+  renderPos(true);
+}
+
+function removePosCartItem(menuId) {
+  const idx = [...cart].map((x, i) => ({ x, i })).reverse().find(e => e.x.id === menuId);
+  if (!idx) return;
+  if (cart[idx.i].qty > 1) cart[idx.i].qty -= 1;
+  else cart.splice(idx.i, 1);
+  renderCart();
+  renderPos(true);
+}
+
+function clearCart() {
+  cart = [];
+  document.getElementById('payInput').value = '';
+  renderCart();
+  renderPos(true);
+}
+
+function toggleCashInputState() {
+  const method = document.getElementById('payMethod').value;
+  if (method === 'QRIS') {
+    document.getElementById('cashPayWrap').classList.add('hidden');
+    document.getElementById('qrisPayWrap').classList.remove('hidden');
+  } else {
+    document.getElementById('cashPayWrap').classList.remove('hidden');
+    document.getElementById('qrisPayWrap').classList.add('hidden');
+    previewChange();
+  }
+}
+
+function previewChange() {
+  const total = cart.reduce((a, c) => a + c.qty * c.price, 0);
+  const pay = Number(document.getElementById('payInput').value || 0);
+  const diff = pay - total;
+  const el = document.getElementById('changePreview');
+  if (pay <= 0) {
+    el.textContent = 'Kembalian: Rp 0';
+  } else if (diff < 0) {
+    el.textContent = `Kurang bayar: ${fmtRp(Math.abs(diff))}`;
+  } else if (diff === 0) {
+    el.textContent = 'Uang Pas (Tidak ada kembalian)';
+  } else {
+    el.textContent = `Kembalian: ${fmtRp(diff)}`;
+  }
+}
 
 function renderCart() {
   const el = document.getElementById('cartItems');
   if (!cart.length) {
-    el.innerHTML = '<div style="color:#64748B;font-size:13px;">Keranjang kosong.</div>';
+    el.innerHTML = '<div style="color:var(--muted);font-size:13px;">Keranjang kosong. Klik + pada menu untuk menambah.</div>';
     document.getElementById('cartTotal').textContent = 'Rp 0';
+    previewChange();
     return;
   }
-  el.innerHTML = cart.map(c => `<div class="cart-row"><span>${c.qty}x ${c.name}</span><strong>${fmtRp(c.qty * c.price)}</strong></div>`).join('');
+  el.innerHTML = cart.map(c => `
+    <div class="cart-row">
+      <div>
+        <strong>${c.qty}x ${c.name}</strong>
+        <div style="font-size:11px;color:var(--red-dark);">${c.optionSummary || 'Standar'}</div>
+      </div>
+      <strong>${fmtRp(c.qty * c.price)}</strong>
+    </div>`).join('');
   const total = cart.reduce((a, c) => a + c.qty * c.price, 0);
   document.getElementById('cartTotal').textContent = fmtRp(total);
+  previewChange();
 }
 
 async function checkoutCart() {
   if (!cart.length) return alert('Keranjang masih kosong.');
-  const total = cart.reduce((a, c) => a + c.qty * c.price, 0);
-  const pay = Number(document.getElementById('payInput').value || total);
-  if (pay < total) return alert('Uang diterima kurang dari total bayar!');
-
   const db = loadLocalDB();
   const br = db.branches.find(b => b.id === session.branchId);
+  if (br && br.isOpen === false) return alert('Cabang sedang CLOSE. Klik OPEN terlebih dahulu.');
+
+  const total = cart.reduce((a, c) => a + c.qty * c.price, 0);
+  const method = document.getElementById('payMethod').value;
+  const rawPayInput = document.getElementById('payInput').value;
+  let pay = total;
+  if (method === 'CASH') {
+    if (rawPayInput === '') return alert('Masukkan nominal uang yang diterima untuk pembayaran CASH.');
+    pay = Number(rawPayInput);
+    if (isNaN(pay) || pay < total) return alert('Uang diterima kurang dari total bayar!');
+  }
+
   const bucket = ensureAccountBucket(db, session.accountId, br.id);
   const noteParts = [];
   let totalQty = 0;
@@ -237,7 +646,7 @@ async function checkoutCart() {
       m.sold = (m.sold || 0) + item.qty;
     }
     totalQty += item.qty;
-    noteParts.push(`${item.qty}x ${item.name}`);
+    noteParts.push(`${item.qty}x ${item.name}${item.optionSummary ? ' [' + item.optionSummary + ']' : ''}`);
   });
 
   bucket.transactions.unshift({
@@ -247,15 +656,28 @@ async function checkoutCart() {
     branchName: br.name,
     accountId: session.accountId,
     type: 'PEMASUKAN',
-    note: noteParts.join(', '),
+    paymentMethod: method,
+    note: `(${method}) ` + noteParts.join(', '),
     qty: totalQty,
     amount: total
   });
   await cloudPushIfEnabled(db);
 
+  const change = method === 'CASH' ? (pay - total) : 0;
   const rBox = document.getElementById('receiptBox');
   rBox.classList.remove('hidden');
-  rBox.textContent = `=== STRUK ${db.companyName.toUpperCase()} ===\nCabang: ${br.name}\nKasir : ${session.username} (${session.accountId})\nWaktu : ${new Date().toLocaleString('id-ID')}\n------------------------------\n${noteParts.join('\n')}\n------------------------------\nTOTAL   : ${fmtRp(total)}\nBAYAR   : ${fmtRp(pay)}\nKEMBALI : ${fmtRp(pay - total)}\nTerima kasih atas kunjungan Anda!`;
+  rBox.textContent = `=== STRUK ${br.name.toUpperCase()} ===
+Kasir  : ${session.username}
+Waktu  : ${formatHariTanggalWIB(new Date()).full}
+Bayar  : ${method}
+------------------------------
+${noteParts.join('
+')}
+------------------------------
+TOTAL  : ${fmtRp(total)}
+${method === 'CASH' ? 'DITERIMA: ' + fmtRp(pay) + '
+KEMBALI: ' + fmtRp(change) : 'STATUS : QRIS'}
+Terima kasih!`;
 
   cart = [];
   document.getElementById('payInput').value = '';
@@ -272,25 +694,162 @@ async function toggleSoldOut(menuId) {
   renderPos(true);
 }
 
-async function addCashEntry() {
-  const type = document.getElementById('cashType').value;
-  const amount = Number(document.getElementById('cashAmount').value);
-  const note = document.getElementById('cashNote').value.trim();
-  if (!amount || amount <= 0 || !note) return alert('Isi nominal dan keterangan kas!');
+function openOpsModal() {
+  document.getElementById('opsModal').classList.remove('hidden');
+}
+
+function closeOpsModal() {
+  document.getElementById('opsModal').classList.add('hidden');
+}
+
+async function submitOperationalCash() {
+  const type = document.getElementById('opsType').value;
+  const amount = Number(document.getElementById('opsAmount').value);
+  const desc = document.getElementById('opsDesc').value.trim();
+  const note = document.getElementById('opsNote').value.trim();
+
+  if (!amount || amount <= 0) return alert('Nominal harus lebih dari 0.');
+  if (!desc) return alert('Keterangan wajib diisi.');
+  if (!note) return alert('Catatan WAJIB diisi sebelum memproses transaksi operasional!');
+
   const db = loadLocalDB();
   const br = db.branches.find(b => b.id === session.branchId);
   const bucket = ensureAccountBucket(db, session.accountId, br.id);
+
   bucket.transactions.unshift({
     id: 'tx_' + Date.now(),
     time: new Date().toISOString(),
     branchId: br.id,
     branchName: br.name,
     accountId: session.accountId,
-    type, note, qty: 1, amount
+    type,
+    paymentMethod: 'KAS',
+    note: `[Operasional - ${desc}] Catatan: ${note}`,
+    qty: 1,
+    amount
   });
+
   await cloudPushIfEnabled(db);
-  document.getElementById('cashAmount').value = '';
-  document.getElementById('cashNote').value = '';
+  document.getElementById('opsAmount').value = '';
+  document.getElementById('opsDesc').value = '';
+  document.getElementById('opsNote').value = '';
+  closeOpsModal();
+  renderPos(true);
+}
+
+function openShiftActionModal() {
+  const db = loadLocalDB();
+  const br = db.branches.find(b => b.id === session.branchId);
+  if (!br) return;
+
+  const openForm = document.getElementById('openShiftForm');
+  const closeForm = document.getElementById('closeShiftForm');
+
+  if (br.isOpen === false) {
+    document.getElementById('shiftModalTitle').textContent = 'Buka Cabang (OPEN)';
+    document.getElementById('openDateInput').value = formatHariTanggalWIB(new Date()).isoDateWIB;
+    openForm.classList.remove('hidden');
+    closeForm.classList.add('hidden');
+  } else {
+    document.getElementById('shiftModalTitle').textContent = 'Closingan & Tutup Cabang (CLOSE)';
+    const bucket = ensureAccountBucket(db, session.accountId, br.id);
+    const inc = bucket.transactions.filter(t => t.type === 'PEMASUKAN').reduce((a, b) => a + Number(b.amount || 0), 0);
+    const exp = bucket.transactions.filter(t => t.type === 'PENGELUARAN').reduce((a, b) => a + Number(b.amount || 0), 0);
+    const kasCabang = Number(br.allocatedCapital || 0) + inc - exp;
+    document.getElementById('closingSummaryPreview').innerHTML = `
+      <div><strong>Tanggal Open:</strong> ${br.openDate || '-'}</div>
+      <div><strong>Total Transaksi:</strong> ${bucket.transactions.length}</div>
+      <div><strong>Pemasukan:</strong> ${fmtRp(inc)} | <strong>Pengeluaran:</strong> ${fmtRp(exp)}</div>
+      <div><strong>Kas Aktif Cabang Saat Ini:</strong> ${fmtRp(kasCabang)}</div>`;
+    document.getElementById('closeSetorAmount').value = kasCabang > 0 ? kasCabang : 0;
+    openForm.classList.add('hidden');
+    closeForm.classList.remove('hidden');
+  }
+  document.getElementById('shiftModal').classList.remove('hidden');
+}
+
+function closeShiftModal() {
+  document.getElementById('shiftModal').classList.add('hidden');
+}
+
+async function confirmOpenShift() {
+  const openDate = document.getElementById('openDateInput').value || formatHariTanggalWIB(new Date()).isoDateWIB;
+  const stockNote = document.getElementById('openStockNote').value.trim();
+  const db = loadLocalDB();
+  const br = db.branches.find(b => b.id === session.branchId);
+  if (!br) return;
+  br.isOpen = true;
+  br.openDate = openDate;
+  if (stockNote) {
+    br.rawMaterials = br.rawMaterials || [];
+    br.rawMaterials.unshift({ id: 'rm_' + Date.now(), name: 'Catatan Buka ' + openDate, stock: '-', note: stockNote });
+  }
+  await cloudPushIfEnabled(db);
+  document.getElementById('openStockNote').value = '';
+  closeShiftModal();
+  renderPos(true);
+}
+
+async function confirmCloseShift() {
+  const rawStockNote = document.getElementById('closeRawStockInput').value.trim();
+  const setorAmt = Math.max(0, Number(document.getElementById('closeSetorAmount').value || 0));
+
+  const db = loadLocalDB();
+  const br = db.branches.find(b => b.id === session.branchId);
+  const bucket = ensureAccountBucket(db, session.accountId, br.id);
+
+  const inc = bucket.transactions.filter(t => t.type === 'PEMASUKAN').reduce((a, b) => a + Number(b.amount || 0), 0);
+  const exp = bucket.transactions.filter(t => t.type === 'PENGELUARAN').reduce((a, b) => a + Number(b.amount || 0), 0);
+  const kasCabang = Number(br.allocatedCapital || 0) + inc - exp;
+
+  if (setorAmt > 0) {
+    if (setorAmt > kasCabang) {
+      return alert(`Nominal setor (${fmtRp(setorAmt)}) melebihi kas aktif cabang (${fmtRp(kasCabang)}).`);
+    }
+    const actualSetor = Math.min(setorAmt, Number(br.allocatedCapital || 0));
+    br.allocatedCapital = Math.max(0, Number(br.allocatedCapital || 0) - actualSetor);
+    db.modalDeposit = Number(db.modalDeposit || 0) + setorAmt;
+    db.indukTransactions = db.indukTransactions || [];
+    db.indukTransactions.unshift({
+      id: 'tx_setor_' + Date.now(),
+      time: new Date().toISOString(),
+      branchId: br.id,
+      branchName: br.name,
+      accountId: session.accountId,
+      type: 'DEPOSIT',
+      note: `Setoran hasil closing/laba bersih dari ${br.name} (tgl open ${br.openDate || '-'})`,
+      qty: 1,
+      amount: setorAmt
+    });
+  }
+
+  const closingRecord = {
+    id: 'cls_' + Date.now(),
+    closedAt: new Date().toISOString(),
+    openDate: br.openDate || formatHariTanggalWIB(new Date()).isoDateWIB,
+    accountId: session.accountId,
+    username: session.username,
+    income: inc,
+    expense: exp,
+    setorDompetUtama: setorAmt,
+    rawStockNote: rawStockNote || 'Tidak ada catatan bahan baku',
+    menuSnapshot: (br.menus || []).map(m => ({ name: m.name, stock: m.stock, sold: m.sold || 0, price: m.price })),
+    transactions: [...bucket.transactions]
+  };
+
+  br.closings = br.closings || [];
+  br.closings.unshift(closingRecord);
+  bucket.archivedDays.unshift(closingRecord);
+
+  // Reset transaksi harian di tampilan kasir & reset counter terjual harian menu
+  bucket.transactions = [];
+  (br.menus || []).forEach(m => { m.sold = 0; });
+  br.isOpen = false;
+
+  await cloudPushIfEnabled(db);
+  document.getElementById('closeRawStockInput').value = '';
+  closeShiftModal();
+  alert('Closingan berhasil disimpan & data harian di kasir telah direset.');
   renderPos(true);
 }
 
@@ -299,7 +858,7 @@ async function acceptQueueOrder(orderId) {
   const bucket = ensureAccountBucket(db, session.accountId, session.branchId);
   const ord = (bucket.orderQueue || []).find(o => o.id === orderId);
   if (!ord) return;
-  cart = [...ord.items];
+  cart = ord.items.map(i => ({ ...i }));
   bucket.orderQueue = (bucket.orderQueue || []).filter(o => o.id !== orderId);
   await cloudPushIfEnabled(db);
   renderCart();
@@ -315,12 +874,13 @@ function renderQueue(bucket) {
     return;
   }
   el.innerHTML = list.map(o => `
-    <div style="border:1px solid var(--border);border-radius:8px;padding:8px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;">
+    <div style="border:1px solid var(--border);background:var(--red-soft);border-radius:8px;padding:9px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
       <div>
-        <strong>${o.customerName || 'Customer'}</strong> - ${o.items.map(i => `${i.qty}x ${i.name}`).join(', ')}
-        <div style="color:var(--red);font-weight:700;">Total: ${fmtRp(o.total)}</div>
+        <strong>${o.customerName || 'Customer'}</strong>
+        <div style="font-size:12px;margin-top:2px;">${o.items.map(i => `${i.qty}x ${i.name}${i.optionSummary ? ' (' + i.optionSummary + ')' : ''}`).join(', ')}</div>
+        <div style="color:var(--red);font-weight:800;margin-top:2px;">Total: ${fmtRp(o.total)}</div>
       </div>
-      <button class="btn-blue" onclick="acceptQueueOrder('${o.id}')">Proses ke Kasir</button>
+      <button class="btn-red" onclick="acceptQueueOrder('${o.id}')">Proses ke Kasir</button>
     </div>`).join('');
 }
 
@@ -331,33 +891,73 @@ function renderPos(preserveScroll = true) {
   const br = db.branches.find(b => b.id === session.branchId) || db.branches[0];
   const bucket = ensureAccountBucket(db, session.accountId, br.id);
 
-  document.getElementById('posBranchTitle').textContent = `${br.name} — ${db.companyName}`;
-  document.getElementById('posUserSub').textContent = `Akun: ${session.username} (${session.accountId}) • Auto-refresh 90 dtk`;
+  // Hanya nama cabang usaha tanpa nama perusahaan
+  document.getElementById('posBranchTitle').textContent = br.name;
 
-  const today = new Date().toISOString().slice(0, 10);
-  const daily = (bucket.transactions || [])
-    .filter(t => t.type === 'PEMASUKAN' && (t.time || '').slice(0, 10) === today)
-    .reduce((a, c) => a + Number(c.amount), 0);
-  document.getElementById('posDailyOmset').textContent = 'Omset Hari Ini: ' + fmtRp(daily);
+  const badge = document.getElementById('shiftStatusBadge');
+  if (br.isOpen === false) {
+    badge.textContent = 'CLOSE';
+    badge.className = 'status-pill status-closed';
+  } else {
+    badge.textContent = 'OPEN';
+    badge.className = 'status-pill status-open';
+  }
+  document.getElementById('posShiftDateLabel').textContent = 'Tgl Open: ' + (br.openDate || '-');
 
-  document.getElementById('posMenuGrid').innerHTML = br.menus.map(m => {
+  const txs = bucket.transactions || [];
+  const totalIn = txs.filter(t => t.type === 'PEMASUKAN').reduce((a, c) => a + Number(c.amount || 0), 0);
+  const cashIn = txs.filter(t => t.type === 'PEMASUKAN' && (t.paymentMethod || 'CASH') === 'CASH').reduce((a, c) => a + Number(c.amount || 0), 0);
+  const qrisIn = txs.filter(t => t.type === 'PEMASUKAN' && t.paymentMethod === 'QRIS').reduce((a, c) => a + Number(c.amount || 0), 0);
+  const totalOut = txs.filter(t => t.type === 'PENGELUARAN').reduce((a, c) => a + Number(c.amount || 0), 0);
+  const branchCash = Number(br.allocatedCapital || 0) + totalIn - totalOut;
+
+  document.getElementById('posBranchCash').textContent = fmtRp(branchCash);
+  document.getElementById('posTotalIn').textContent = fmtRp(totalIn);
+  document.getElementById('posCashQrisSplit').textContent = `Cash: ${fmtRp(cashIn)} | QRIS: ${fmtRp(qrisIn)}`;
+  document.getElementById('posTotalOut').textContent = fmtRp(totalOut);
+
+  // Kolom 1: Daftar menu detail untuk pengecekan stok & harga
+  document.getElementById('posDetailMenuBody').innerHTML = (br.menus || []).map(m => `
+    <tr>
+      <td><strong>${m.name}</strong></td>
+      <td>${m.category}</td>
+      <td>${fmtRp(m.price)}</td>
+      <td>${m.stock}</td>
+      <td><strong style="color:${m.stock > 0 ? 'var(--red-dark)' : 'var(--red)'};">${m.stock > 0 ? 'Tersedia' : 'Sold Out'}</strong></td>
+    </tr>`).join('');
+
+  // Riwayat closingan hari sebelumnya
+  const closings = br.closings || [];
+  document.getElementById('closingHistoryList').innerHTML = closings.length
+    ? closings.map(c => `
+      <div style="border-bottom:1px dashed var(--border);padding:6px 0;">
+        <div><strong>Open: ${c.openDate}</strong> • Masuk: ${fmtRp(c.income)} | Keluar: ${fmtRp(c.expense)} | Setor: ${fmtRp(c.setorDompetUtama || 0)}</div>
+        <div style="font-size:11px;">Bahan baku: ${c.rawStockNote}</div>
+      </div>`).join('')
+    : 'Belum ada riwayat closingan tersimpan.';
+
+  // Kolom 2: Menu pemesanan dengan + / - dan Sold Out
+  document.getElementById('posMenuGrid').innerHTML = (br.menus || []).map(m => {
     const isSold = m.stock <= 0;
+    const inCart = getCartQtyForMenu(m.id);
     return `<div class="menu-item ${isSold ? 'soldout' : ''}">
       <div>
         <div style="font-weight:700;font-size:13px;">${m.name}</div>
-        <div style="font-size:11px;color:#64748B;">${m.category} | Stok: ${m.stock}</div>
+        <div style="font-size:11px;color:var(--muted);">${m.category} • Stok: ${m.stock}</div>
         <div class="menu-price">${fmtRp(m.price)}</div>
+        ${inCart > 0 ? `<div style="font-size:11px;color:var(--red-dark);font-weight:700;">Keranjang: ${inCart}</div>` : ''}
       </div>
-      <div style="display:flex;gap:4px;margin-top:6px;">
-        <button class="btn-blue" style="flex:1;padding:6px;" onclick="addToCart('${m.id}')">${isSold ? 'Habis' : '+ Pilih'}</button>
-        <button style="padding:6px;" onclick="toggleSoldOut('${m.id}')">${isSold ? 'Ready' : 'SoldOut'}</button>
+      <div class="qty-row">
+        <button class="btn-red" style="flex:1;padding:6px;" ${isSold ? 'disabled' : ''} onclick="openPosVariantModal('${m.id}')">${isSold ? 'Habis' : '+'}</button>
+        <button class="btn-outline-red" style="padding:6px 9px;" ${inCart <= 0 ? 'disabled' : ''} onclick="removePosCartItem('${m.id}')">-</button>
+        <button class="btn-outline-red" style="padding:6px 7px;font-size:11px;" onclick="toggleSoldOut('${m.id}')">${isSold ? 'Ready' : 'SoldOut'}</button>
       </div>
     </div>`;
   }).join('');
 
   renderQueue(bucket);
   renderCart();
-  renderPosHistory(bucket.transactions || []);
+  renderPosHistory(txs);
   if (preserveScroll) requestAnimationFrame(() => window.scrollTo({ top: prevScroll, behavior: 'instant' }));
 }
 
@@ -367,7 +967,7 @@ function renderPosHistory(txListArg) {
   const bucket = ensureAccountBucket(db, session.accountId, session.branchId);
   const listAll = txListArg || bucket.transactions || [];
   const filter = document.getElementById('posFilter').value;
-  const pageSize = Number(document.getElementById('posPageSize').value);
+  const pageSize = 50;
   const list = listAll.filter(t => filter === 'ALL' || t.type === filter);
   const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
   if (posPage > totalPages) posPage = totalPages;
@@ -376,16 +976,16 @@ function renderPosHistory(txListArg) {
   document.getElementById('posHistoryBody').innerHTML = slice.map(t => `
     <tr>
       <td>${new Date(t.time).toLocaleTimeString('id-ID')}</td>
-      <td>${t.type}</td>
+      <td><strong>${t.type}</strong></td>
       <td>${t.note}</td>
       <td><strong>${fmtRp(t.amount)}</strong></td>
-    </tr>`).join('') || '<tr><td colspan="4">Belum ada transaksi di akun ini.</td></tr>';
+    </tr>`).join('') || '<tr><td colspan="4">Belum ada transaksi aktif hari ini di akun ini.</td></tr>';
 
   document.getElementById('posPagination').innerHTML = `
     <span>Hal ${posPage}/${totalPages} (${list.length} data)</span>
     <div style="display:flex;gap:6px;">
-      <button onclick="posPage=Math.max(1,posPage-1);renderPosHistory()">Prev</button>
-      <button onclick="posPage=Math.min(${totalPages},posPage+1);renderPosHistory()">Next</button>
+      <button class="btn-outline-red" style="padding:4px 8px;" onclick="posPage=Math.max(1,posPage-1);renderPosHistory()">Prev</button>
+      <button class="btn-outline-red" style="padding:4px 8px;" onclick="posPage=Math.min(${totalPages},posPage+1);renderPosHistory()">Next</button>
     </div>`;
 }
 
@@ -396,6 +996,8 @@ async function manualRefreshPos(showToast = false) {
 }
 
 window.addEventListener('storage', () => renderPos(true));
+updatePosClockWIB();
+setInterval(updatePosClockWIB, 1000);
 initLoginDropdown();
 setInterval(() => manualRefreshPos(false), 90000);
 </script>

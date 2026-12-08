@@ -3,44 +3,187 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Self-Order Menu & Pemesanan - Alfamart Theme</title>
+<title>Display Menu & Pemesanan Cabang</title>
 <style>
-  :root { --red: #ED1C24; --blue: #005BAA; --white: #FFFFFF; --bg: #F1F5F9; --text: #0F172A; --border: #CBD5E1; }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
-  body { background: var(--bg); color: var(--text); padding-bottom: 40px; }
-  header {
-    background: linear-gradient(90deg, var(--blue) 0%, var(--blue) 50%, var(--red) 50%, var(--red) 100%);
-    color: #fff; padding: 16px 22px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+  :root {
+    --red: #DC2626;
+    --red-dark: #991B1B;
+    --red-soft: #FEF2F2;
+    --white: #FFFFFF;
+    --bg: #FFF5F5;
+    --text: #1F2937;
+    --muted: #6B7280;
+    --border: #FECACA;
   }
-  .pill { background: #fff; color: var(--blue); font-weight: 800; padding: 5px 12px; border-radius: 999px; font-size: 12px; }
-  .wrap { max-width: 1200px; margin: 20px auto; padding: 0 18px; display: grid; grid-template-columns: 2fr 1fr; gap: 18px; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding-bottom: 48px; }
+  header {
+    background: linear-gradient(135deg, var(--red-dark) 0%, var(--red) 100%);
+    color: var(--white);
+    padding: 16px 22px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 4px 14px rgba(153, 27, 27, 0.18);
+  }
+  .branch-title { font-size: 20px; font-weight: 800; letter-spacing: .3px; }
+  .clock-sub { font-size: 12px; color: #FEE2E2; margin-top: 2px; }
+  .pill-btn {
+    background: var(--white);
+    color: var(--red-dark);
+    border: 1px solid #FCA5A5;
+    font-weight: 800;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .pill-btn:hover { background: var(--red-soft); }
+
+  .login-box {
+    max-width: 420px;
+    margin: 56px auto;
+    background: var(--white);
+    padding: 26px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    border-top: 6px solid var(--red);
+    box-shadow: 0 10px 28px rgba(185, 28, 28, 0.1);
+  }
+  .login-box h2 { color: var(--red-dark); margin-bottom: 6px; font-size: 20px; }
+  .login-box input, .login-box select, .login-box button {
+    width: 100%;
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #FCA5A5;
+    font-size: 13px;
+  }
+
+  .wrap {
+    max-width: 1240px;
+    margin: 20px auto;
+    padding: 0 18px;
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 18px;
+  }
   @media (max-width: 880px) { .wrap { grid-template-columns: 1fr; } }
-  .card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
-  .hd { font-weight: 800; color: var(--blue); border-bottom: 2px solid var(--red); padding-bottom: 8px; margin-bottom: 12px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
-  .item { border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
-  .item.sold { opacity: .5; background: #FEE2E2; }
-  .price { color: var(--red); font-weight: 800; }
-  button, select, input { padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px; }
-  button { cursor: pointer; font-weight: 700; }
-  .btn-red { background: var(--red); color: #fff; border: none; width: 100%; }
-  .btn-blue { background: var(--blue); color: #fff; border: none; }
+
+  .card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 8px rgba(220, 38, 38, 0.04);
+  }
+  .hd {
+    font-weight: 800;
+    color: var(--red-dark);
+    border-bottom: 2px solid var(--red);
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+    font-size: 15px;
+  }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 12px; }
+  .item {
+    border: 1px solid var(--border);
+    background: var(--white);
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .item.sold { opacity: .6; background: #FEE2E2; }
+  .price { color: var(--red); font-weight: 800; font-size: 15px; }
+  .qty-controls { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+  .btn-plus {
+    flex: 1;
+    background: var(--red);
+    color: var(--white);
+    border: none;
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-weight: 800;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .btn-minus {
+    background: var(--white);
+    color: var(--red-dark);
+    border: 1.5px solid var(--red);
+    padding: 7px 11px;
+    border-radius: 8px;
+    font-weight: 800;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .btn-red {
+    background: var(--red);
+    color: var(--white);
+    border: none;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-weight: 800;
+    cursor: pointer;
+    width: 100%;
+  }
+  .btn-red:hover { background: var(--red-dark); }
+  .hidden { display: none !important; }
+
+  /* Modal Pilihan Varian / Rasa / Toping / Ukuran / Extra Kopi */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 90;
+    padding: 16px;
+  }
+  .modal-card {
+    background: var(--white);
+    border: 2px solid var(--red);
+    border-radius: 14px;
+    max-width: 460px;
+    width: 100%;
+    padding: 20px;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.22);
+  }
+  .opt-group { margin-bottom: 12px; }
+  .opt-label { font-size: 12px; font-weight: 800; color: var(--red-dark); display: block; margin-bottom: 5px; }
+  .opt-select { width: 100%; padding: 8px 10px; border: 1px solid #FCA5A5; border-radius: 8px; font-size: 13px; background: #FFF; }
+  .cart-item-box { border-bottom: 1px dashed #FECACA; padding: 7px 0; font-size: 13px; }
 </style>
 </head>
 <body>
 <header>
   <div>
-    <div id="custBrand" style="font-size:18px;font-weight:800;">Self-Order Menu & Pesanan</div>
-    <div style="font-size:12px;">Pilih menu & varian — pesanan masuk ke antrean kasir cabang</div>
+    <div id="custBranchHeader" class="branch-title">Display Menu Cabang</div>
+    <div id="custClockSub" class="clock-sub">Memuat hari, tanggal & waktu WIB...</div>
   </div>
-  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-    <select id="custBranch" onchange="saveBranchSelection();renderCustomerMenu(true)"></select>
-    <button class="pill" onclick="manualRefreshOrder(true)">Refresh</button>
-    <span class="pill">ALFAMART STYLE</span>
+  <div id="custHeaderActions" class="hidden" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+    <button class="pill-btn" onclick="manualRefreshOrder(true)">Refresh</button>
+    <button class="pill-btn" onclick="logoutCustomerDisplay()">Ganti Akun / Logout</button>
   </div>
 </header>
 
-<div class="wrap">
+<div id="custLoginScreen" class="login-box">
+  <h2>Login Display Menu Cabang</h2>
+  <p style="font-size:12px;color:var(--muted);margin-top:4px;">Silakan login menggunakan akun cabang usaha agar menu & pesanan sesuai cabang aktif.</p>
+  <select id="custLoginBranch"></select>
+  <input type="text" id="custLoginUser" placeholder="Username Cabang / Kasir (cth: kasir_maja)">
+  <input type="password" id="custLoginPin" placeholder="PIN (cth: 1234)">
+  <button class="btn-red" style="margin-top:14px;" onclick="doCustLogin()">Masuk ke Display Menu</button>
+</div>
+
+<div id="custMainScreen" class="wrap hidden">
   <div>
     <div class="card">
       <div class="hd">Daftar Menu, Harga & Ketersediaan Stok</div>
@@ -51,19 +194,45 @@
   <div>
     <div class="card" style="border-top:5px solid var(--red);">
       <div class="hd">Pesanan Anda</div>
-      <input type="text" id="custName" placeholder="Nama / No. Meja Anda" style="width:100%;margin-bottom:8px;">
-      <select id="custVariant" style="width:100%;margin-bottom:10px;">
-        <option value="Original / Normal">Varian: Original / Normal</option>
-        <option value="Pedas Mantap">Varian: Pedas Mantap</option>
-        <option value="Extra Es / Hangat">Varian: Extra Es / Hangat</option>
-      </select>
+      <input type="text" id="custName" placeholder="Nama / No. Meja Anda" style="width:100%;padding:9px 12px;border:1px solid #FCA5A5;border-radius:8px;margin-bottom:10px;font-size:13px;">
       <div id="orderList" style="font-size:13px;margin-bottom:10px;">Belum ada item dipilih.</div>
       <div style="display:flex;justify-content:space-between;font-weight:800;font-size:16px;margin-bottom:12px;">
         <span>Total Pesanan</span>
         <span id="orderTotal" style="color:var(--red);">Rp 0</span>
       </div>
       <button class="btn-red" onclick="sendOrderToCashier()">Pesan Sekarang (Kirim ke Kasir)</button>
-      <div id="orderSuccess" style="margin-top:10px;color:#15803D;font-weight:700;font-size:13px;"></div>
+      <div id="orderSuccess" style="margin-top:10px;color:#B91C1C;background:#FEF2F2;padding:8px 10px;border-radius:8px;font-weight:700;font-size:12px;display:none;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Tab / Modal Pilihan Varian, Rasa, Toping, Ukuran & Extra Kopi -->
+<div id="variantModal" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <div class="hd" id="variantModalTitle">Pilih Varian Menu</div>
+    <div class="opt-group">
+      <label class="opt-label">Varian</label>
+      <select id="optVariant" class="opt-select"></select>
+    </div>
+    <div class="opt-group">
+      <label class="opt-label">Rasa</label>
+      <select id="optFlavor" class="opt-select"></select>
+    </div>
+    <div class="opt-group">
+      <label class="opt-label">Toping</label>
+      <select id="optTopping" class="opt-select"></select>
+    </div>
+    <div class="opt-group">
+      <label class="opt-label">Ukuran Porsi / Gelas</label>
+      <select id="optSize" class="opt-select"></select>
+    </div>
+    <div id="optCoffeeGroup" class="opt-group hidden">
+      <label class="opt-label">Tambahan Coffee Shop (Extra Ice / Extra Espresso)</label>
+      <select id="optCoffeeExtra" class="opt-select"></select>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px;">
+      <button class="btn-red" style="flex:1;" onclick="confirmVariantAdd()">+ Tambah ke Pesanan</button>
+      <button class="btn-minus" onclick="closeVariantModal()">Batal</button>
     </div>
   </div>
 </div>
@@ -71,73 +240,188 @@
 <script src="config.js"></script>
 <script src="shared-sync.js"></script>
 <script>
-const ORDER_STATE_KEY = 'ALFARIZI_ORDER_STATE_V3';
+const ORDER_SESSION_KEY = 'ALFARIZI_ORDER_SESSION_V4';
+let custSession = null;
 let selectedOrder = [];
+let pendingMenuId = null;
 
 function fmtRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
 
-function saveBranchSelection() {
-  const st = JSON.parse(localStorage.getItem(ORDER_STATE_KEY) || '{}');
-  st.branchId = document.getElementById('custBranch').value;
-  localStorage.setItem(ORDER_STATE_KEY, JSON.stringify(st));
+function updateClockWIB() {
+  const info = formatHariTanggalWIB(new Date());
+  document.getElementById('custClockSub').textContent = info.full;
 }
 
-function initBranches() {
+function initCustLogin() {
   const db = loadLocalDB();
-  document.getElementById('custBrand').textContent = `${db.companyName || 'Al Farizi'} — Display & Pemesanan`;
-  const sel = document.getElementById('custBranch');
-  sel.innerHTML = (db.branches || []).map(b => `<option value="${b.id}">${b.name}</option>`).join('');
-  const st = JSON.parse(localStorage.getItem(ORDER_STATE_KEY) || '{}');
-  if (st.branchId && (db.branches || []).some(b => b.id === st.branchId)) {
-    sel.value = st.branchId;
+  document.getElementById('custLoginBranch').innerHTML = (db.branches || []).map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+  const saved = localStorage.getItem(ORDER_SESSION_KEY);
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      const acc = (db.accounts || []).find(a => a.id === parsed.accountId && a.branchId === parsed.branchId);
+      const br = (db.branches || []).find(b => b.id === parsed.branchId);
+      if (acc && br) {
+        custSession = parsed;
+        showCustApp(br);
+        return;
+      }
+    } catch (_) {}
   }
-  renderCustomerMenu(false);
+  document.getElementById('custBranchHeader').textContent = 'Display Menu Cabang';
 }
 
-function addOrderItem(menuId) {
+function doCustLogin() {
   const db = loadLocalDB();
-  const brId = document.getElementById('custBranch').value;
-  const br = db.branches.find(b => b.id === brId);
+  const branchId = document.getElementById('custLoginBranch').value;
+  const username = document.getElementById('custLoginUser').value.trim();
+  const pin = document.getElementById('custLoginPin').value.trim();
+  const acc = (db.accounts || []).find(a => a.branchId === branchId && a.username === username && a.pin === pin);
+  if (!acc) return alert('Login gagal! Periksa cabang, username, dan PIN sesuai akun cabang.');
+  const br = (db.branches || []).find(b => b.id === branchId);
+  if (!br) return alert('Cabang tidak ditemukan.');
+  custSession = { accountId: acc.id, branchId: acc.branchId, username: acc.username };
+  localStorage.setItem(ORDER_SESSION_KEY, JSON.stringify(custSession));
+  selectedOrder = [];
+  showCustApp(br);
+}
+
+function logoutCustomerDisplay() {
+  custSession = null;
+  selectedOrder = [];
+  localStorage.removeItem(ORDER_SESSION_KEY);
+  document.getElementById('custMainScreen').classList.add('hidden');
+  document.getElementById('custHeaderActions').classList.add('hidden');
+  document.getElementById('custLoginScreen').classList.remove('hidden');
+  document.getElementById('custBranchHeader').textContent = 'Display Menu Cabang';
+}
+
+function showCustApp(br) {
+  document.getElementById('custBranchHeader').textContent = br.name;
+  document.getElementById('custLoginScreen').classList.add('hidden');
+  document.getElementById('custMainScreen').classList.remove('hidden');
+  document.getElementById('custHeaderActions').classList.remove('hidden');
+  renderCustomerMenu(false);
+  renderOrderBox();
+}
+
+function getMenuCartQty(menuId) {
+  return selectedOrder.filter(i => i.id === menuId).reduce((a, b) => a + b.qty, 0);
+}
+
+function openVariantModal(menuId) {
+  if (!custSession) return;
+  const db = loadLocalDB();
+  const br = (db.branches || []).find(b => b.id === custSession.branchId);
   const m = br?.menus.find(x => x.id === menuId);
   if (!m || m.stock <= 0) return alert('Maaf, menu ini sedang Sold Out / habis.');
-  const found = selectedOrder.find(x => x.id === m.id);
+  if (getMenuCartQty(menuId) + 1 > m.stock) return alert('Stok menu tidak mencukupi.');
+
+  pendingMenuId = menuId;
+  const vc = Object.assign({}, getDefaultVariantConfig(br.type), br.variantConfig || {});
+  document.getElementById('variantModalTitle').textContent = `Opsi Pesanan: ${m.name}`;
+  document.getElementById('optVariant').innerHTML = (vc.variants || ['Original']).map(v => `<option value="${v}">${v}</option>`).join('');
+  document.getElementById('optFlavor').innerHTML = (vc.flavors || ['Original']).map(v => `<option value="${v}">${v}</option>`).join('');
+  document.getElementById('optTopping').innerHTML = (vc.toppings || ['Tanpa Topping']).map(v => `<option value="${v}">${v}</option>`).join('');
+  document.getElementById('optSize').innerHTML = (vc.sizes || ['Normal', 'Large']).map(v => `<option value="${v}">${v}</option>`).join('');
+
+  const isCoffeeBranch = /coffee|kopi|brew/i.test(br.type || '') || /kopi|espresso|latte|matcha|coffee/i.test(m.category || '') || /kopi|espresso|latte|matcha/i.test(m.name || '');
+  const coffeeGrp = document.getElementById('optCoffeeGroup');
+  if (isCoffeeBranch) {
+    coffeeGrp.classList.remove('hidden');
+    document.getElementById('optCoffeeExtra').innerHTML = (vc.coffeeExtras || ['Tanpa Extra', 'Extra Ice', 'Extra Espresso']).map(v => `<option value="${v}">${v}</option>`).join('');
+  } else {
+    coffeeGrp.classList.add('hidden');
+  }
+  document.getElementById('variantModal').classList.remove('hidden');
+}
+
+function closeVariantModal() {
+  pendingMenuId = null;
+  document.getElementById('variantModal').classList.add('hidden');
+}
+
+function confirmVariantAdd() {
+  if (!pendingMenuId || !custSession) return;
+  const db = loadLocalDB();
+  const br = (db.branches || []).find(b => b.id === custSession.branchId);
+  const m = br?.menus.find(x => x.id === pendingMenuId);
+  if (!m) return closeVariantModal();
+
+  const variant = document.getElementById('optVariant').value;
+  const flavor = document.getElementById('optFlavor').value;
+  const topping = document.getElementById('optTopping').value;
+  const size = document.getElementById('optSize').value;
+  const coffeeExtra = document.getElementById('optCoffeeGroup').classList.contains('hidden') ? '' : document.getElementById('optCoffeeExtra').value;
+
+  const optsList = [variant, flavor !== 'Original' ? 'Rasa: ' + flavor : '', topping !== 'Tanpa Topping' ? 'Toping: ' + topping : '', size, coffeeExtra && coffeeExtra !== 'Tanpa Extra' ? coffeeExtra : ''].filter(Boolean);
+  const optionSummary = optsList.join(', ');
+  const lineKey = `${m.id}__${optionSummary}`;
+
+  const found = selectedOrder.find(x => x.lineKey === lineKey);
   if (found) found.qty += 1;
-  else selectedOrder.push({ id: m.id, name: m.name, price: m.price, qty: 1 });
+  else {
+    selectedOrder.push({
+      lineKey,
+      id: m.id,
+      name: m.name,
+      price: m.price,
+      qty: 1,
+      optionSummary
+    });
+  }
+  closeVariantModal();
   renderOrderBox();
+  renderCustomerMenu(true);
+}
+
+function removeMenuItem(menuId) {
+  const idx = [...selectedOrder].map((x, i) => ({ x, i })).reverse().find(entry => entry.x.id === menuId);
+  if (!idx) return;
+  if (selectedOrder[idx.i].qty > 1) selectedOrder[idx.i].qty -= 1;
+  else selectedOrder.splice(idx.i, 1);
+  renderOrderBox();
+  renderCustomerMenu(true);
 }
 
 function renderOrderBox() {
   const el = document.getElementById('orderList');
   if (!selectedOrder.length) {
-    el.innerHTML = '<div style="color:#64748B;">Belum ada item dipilih.</div>';
+    el.innerHTML = '<div style="color:var(--muted);">Belum ada item dipilih.</div>';
     document.getElementById('orderTotal').textContent = 'Rp 0';
     return;
   }
-  el.innerHTML = selectedOrder.map(i => `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #CBD5E1;"><span>${i.qty}x ${i.name}</span><strong>${fmtRp(i.qty * i.price)}</strong></div>`).join('');
+  el.innerHTML = selectedOrder.map(i => `
+    <div class="cart-item-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>${i.qty}x ${i.name}</strong>
+        <strong>${fmtRp(i.qty * i.price)}</strong>
+      </div>
+      <div style="font-size:11px;color:var(--red-dark);margin-top:2px;">${i.optionSummary || 'Standar'}</div>
+    </div>`).join('');
   const tot = selectedOrder.reduce((a, c) => a + c.qty * c.price, 0);
   document.getElementById('orderTotal').textContent = fmtRp(tot);
 }
 
 async function sendOrderToCashier() {
+  if (!custSession) return;
   if (!selectedOrder.length) return alert('Pilih minimal 1 menu terlebih dahulu.');
   const db = loadLocalDB();
-  const brId = document.getElementById('custBranch').value;
+  const brId = custSession.branchId;
   const custName = document.getElementById('custName').value.trim() || 'Pelanggan';
-  const variant = document.getElementById('custVariant').value;
   const total = selectedOrder.reduce((a, c) => a + c.qty * c.price, 0);
 
-  const targetAcc = (db.accounts || []).find(a => a.branchId === brId);
-  const targetAccId = targetAcc ? targetAcc.id : 'unassigned_' + brId;
+  const targetAccId = custSession.accountId;
   db.accountData = db.accountData || {};
   if (!db.accountData[targetAccId]) {
-    db.accountData[targetAccId] = { branchId: brId, transactions: [], orderQueue: [] };
+    db.accountData[targetAccId] = { branchId: brId, transactions: [], orderQueue: [], archivedDays: [] };
   }
   db.accountData[targetAccId].orderQueue.unshift({
     id: 'ord_' + Date.now(),
     branchId: brId,
     accountId: targetAccId,
-    customerName: `${custName} (${variant})`,
-    items: [...selectedOrder],
+    customerName: custName,
+    items: selectedOrder.map(i => ({ ...i })),
     total
   });
   await cloudPushIfEnabled(db);
@@ -145,24 +429,34 @@ async function sendOrderToCashier() {
   selectedOrder = [];
   document.getElementById('custName').value = '';
   renderOrderBox();
-  document.getElementById('orderSuccess').textContent = 'Pesanan terkirim! Silakan tunggu diproses oleh kasir.';
+  renderCustomerMenu(true);
+  const okBox = document.getElementById('orderSuccess');
+  okBox.style.display = 'block';
+  okBox.textContent = 'Pesanan terkirim! Silakan tunggu diproses oleh kasir.';
 }
 
 function renderCustomerMenu(preserveScroll = true) {
+  if (!custSession) return;
   const prevScroll = window.scrollY;
   const db = loadLocalDB();
-  const brId = document.getElementById('custBranch').value;
-  const br = (db.branches || []).find(b => b.id === brId);
+  const br = (db.branches || []).find(b => b.id === custSession.branchId);
   if (!br) return;
-  document.getElementById('custMenuGrid').innerHTML = br.menus.map(m => {
+  document.getElementById('custBranchHeader').textContent = br.name;
+
+  document.getElementById('custMenuGrid').innerHTML = (br.menus || []).map(m => {
     const sold = m.stock <= 0;
+    const inCart = getMenuCartQty(m.id);
     return `<div class="item ${sold ? 'sold' : ''}">
       <div>
-        <div style="font-weight:700;">${m.name}</div>
-        <div style="font-size:11px;color:#64748B;">${m.category} • ${sold ? 'Sold Out' : 'Stok: ' + m.stock}</div>
-        <div class="price" style="margin-top:4px;">${fmtRp(m.price)}</div>
+        <div style="font-weight:700;font-size:14px;">${m.name}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px;">${m.category} • ${sold ? 'Sold Out' : 'Stok: ' + m.stock}</div>
+        <div class="price" style="margin-top:5px;">${fmtRp(m.price)}</div>
+        ${inCart > 0 ? `<div style="font-size:11px;color:var(--red-dark);font-weight:700;margin-top:3px;">Dipilih: ${inCart} porsi</div>` : ''}
       </div>
-      <button class="btn-blue" ${sold ? 'disabled' : ''} onclick="addOrderItem('${m.id}')">${sold ? 'Habis' : '+ Tambah'}</button>
+      <div class="qty-controls">
+        <button class="btn-plus" ${sold ? 'disabled' : ''} onclick="openVariantModal('${m.id}')">${sold ? 'Habis' : '+ Tambah'}</button>
+        <button class="btn-minus" ${inCart <= 0 ? 'disabled' : ''} onclick="removeMenuItem('${m.id}')">-</button>
+      </div>
     </div>`;
   }).join('');
   if (preserveScroll) requestAnimationFrame(() => window.scrollTo({ top: prevScroll, behavior: 'instant' }));
@@ -175,7 +469,9 @@ async function manualRefreshOrder(showToast = false) {
 }
 
 window.addEventListener('storage', () => renderCustomerMenu(true));
-initBranches();
+updateClockWIB();
+setInterval(updateClockWIB, 1000);
+initCustLogin();
 setInterval(() => manualRefreshOrder(false), 90000);
 </script>
 </body>
