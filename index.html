@@ -271,22 +271,27 @@
         <button class="btn-green" onclick="addOrUpdateMenu()">Simpan Menu Baru</button>
 
         <hr style="border-color:var(--border);margin:14px 0;">
-        <div class="card-title"><span>Pengaturan Varian, Rasa, Toping, Ukuran & Extra Kopi Per Cabang</span></div>
+        <div class="card-title">
+          <span>Pengaturan Varian, Rasa, Toping, Ukuran & Extra Kopi Per Cabang (Gratis / Harga Tambahan)</span>
+          <button class="btn-outline" style="padding:5px 10px;font-size:11px;" onclick="resetBranchDefaultOptions()">Reset Default Cabang</button>
+        </div>
         <div class="form-row">
           <select id="varBranchSelect" onchange="loadVariantConfigToForm()"></select>
+          <select id="varCategorySelect" onchange="renderOptionManagerList()">
+            <option value="variants">Kategori: Varian</option>
+            <option value="flavors">Kategori: Rasa</option>
+            <option value="toppings">Kategori: Toping</option>
+            <option value="sizes">Kategori: Ukuran</option>
+            <option value="coffeeExtras">Kategori: Coffee Shop Extra (Ice / Espresso)</option>
+          </select>
         </div>
         <div class="form-row">
-          <input type="text" id="cfgVariants" placeholder="Varian (pisah koma, cth: Original, Pedas Level 1)">
-          <input type="text" id="cfgFlavors" placeholder="Rasa (pisah koma, cth: Kari Ayam, Keju)">
+          <input type="text" id="varOptionNameInput" placeholder="Nama opsi (cth: Keju Mozarella / Extra Shot / Pedas Level 5)">
+          <input type="number" id="varOptionPriceInput" placeholder="Harga tambahan Rp (0 = Gratis)" min="0" value="0">
+          <button class="btn-blue" onclick="upsertBranchOptionItem()">+ Simpan Opsi</button>
         </div>
-        <div class="form-row">
-          <input type="text" id="cfgToppings" placeholder="Toping (pisah koma, cth: Telur Ceplok, Kornet)">
-          <input type="text" id="cfgSizes" placeholder="Ukuran (pisah koma, cth: Normal, Large)">
-        </div>
-        <div class="form-row">
-          <input type="text" id="cfgCoffeeExtras" placeholder="Coffee Shop Extra (pisah koma, cth: Extra Ice, Extra Espresso)">
-          <button class="btn-blue" onclick="saveVariantConfig()">Simpan Opsi Varian</button>
-        </div>
+        <div class="sub-title" style="margin-bottom:8px;">Isi harga <strong>0</strong> atau kosongkan agar <strong>Gratis</strong>, atau isi nominal Rupiah untuk menambah total harga pesanan.</div>
+        <div id="variantOptionListBox" style="border:1px solid var(--border);border-radius:8px;padding:10px;background:rgba(15,23,42,0.45);margin-bottom:8px;"></div>
       </div>
     </div>
 
@@ -641,33 +646,103 @@ async function renameBranch() {
 }
 
 function loadVariantConfigToForm() {
-  const db = loadLocalDB();
-  const brId = document.getElementById('varBranchSelect').value;
-  const br = db.branches.find(b => b.id === brId);
-  if (!br) return;
-  const vc = Object.assign({}, getDefaultVariantConfig(br.type), br.variantConfig || {});
-  document.getElementById('cfgVariants').value = (vc.variants || []).join(', ');
-  document.getElementById('cfgFlavors').value = (vc.flavors || []).join(', ');
-  document.getElementById('cfgToppings').value = (vc.toppings || []).join(', ');
-  document.getElementById('cfgSizes').value = (vc.sizes || []).join(', ');
-  document.getElementById('cfgCoffeeExtras').value = (vc.coffeeExtras || []).join(', ');
+  renderOptionManagerList();
 }
 
-async function saveVariantConfig() {
+function renderOptionManagerList() {
+  const db = loadLocalDB();
+  const brId = document.getElementById('varBranchSelect').value;
+  const catKey = document.getElementById('varCategorySelect').value;
+  const br = db.branches.find(b => b.id === brId);
+  const box = document.getElementById('variantOptionListBox');
+  if (!br || !box) return;
+  const vc = getNormalizedVariantConfig(br);
+  const items = vc[catKey] || [];
+  if (!items.length) {
+    box.innerHTML = '<div class="sub-title">Belum ada opsi pada kategori ini. Tambahkan opsi baru di atas.</div>';
+    return;
+  }
+  box.innerHTML = items.map((opt, idx) => {
+    const p = Number(opt.price || 0);
+    const badge = p > 0 ? `<span class="badge b-in">+${fmtRp(p)}</span>` : `<span class="badge b-dep">Gratis (Rp 0)</span>`;
+    return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px dashed var(--border);font-size:12px;">
+      <div>
+        <strong>${opt.name}</strong> ${badge}
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn-outline" style="padding:4px 8px;font-size:11px;" onclick="editBranchOptionItem('${catKey}', ${idx})">Edit</button>
+        <button class="btn-red" style="padding:4px 8px;font-size:11px;" onclick="deleteBranchOptionItem('${catKey}', ${idx})">Hapus</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function editBranchOptionItem(catKey, idx) {
   const db = loadLocalDB();
   const brId = document.getElementById('varBranchSelect').value;
   const br = db.branches.find(b => b.id === brId);
   if (!br) return;
-  const splitClean = (id) => document.getElementById(id).value.split(',').map(s => s.trim()).filter(Boolean);
-  br.variantConfig = {
-    variants: splitClean('cfgVariants'),
-    flavors: splitClean('cfgFlavors'),
-    toppings: splitClean('cfgToppings'),
-    sizes: splitClean('cfgSizes'),
-    coffeeExtras: splitClean('cfgCoffeeExtras')
-  };
+  const vc = getNormalizedVariantConfig(br);
+  const item = (vc[catKey] || [])[idx];
+  if (!item) return;
+  document.getElementById('varOptionNameInput').value = item.name;
+  document.getElementById('varOptionPriceInput').value = Number(item.price || 0);
+}
+
+async function upsertBranchOptionItem() {
+  const db = loadLocalDB();
+  const brId = document.getElementById('varBranchSelect').value;
+  const catKey = document.getElementById('varCategorySelect').value;
+  const name = document.getElementById('varOptionNameInput').value.trim();
+  const rawPrice = document.getElementById('varOptionPriceInput').value;
+  const price = rawPrice === '' ? 0 : Math.max(0, Number(rawPrice || 0));
+
+  if (!name) return alert('Nama opsi wajib diisi.');
+  if (isNaN(price)) return alert('Harga tambahan harus berupa angka.');
+
+  const br = db.branches.find(b => b.id === brId);
+  if (!br) return;
+
+  const vc = getNormalizedVariantConfig(br);
+  const list = [...(vc[catKey] || [])];
+  const existingIdx = list.findIndex(x => x.name.toLowerCase() === name.toLowerCase());
+  if (existingIdx >= 0) {
+    list[existingIdx] = { name, price };
+  } else {
+    list.push({ name, price });
+  }
+  vc[catKey] = list;
+  br.variantConfig = vc;
+
   await cloudPushIfEnabled(db);
-  alert('Pengaturan varian menu cabang berhasil disimpan.');
+  document.getElementById('varOptionNameInput').value = '';
+  document.getElementById('varOptionPriceInput').value = '0';
+  renderOptionManagerList();
+}
+
+async function deleteBranchOptionItem(catKey, idx) {
+  const db = loadLocalDB();
+  const brId = document.getElementById('varBranchSelect').value;
+  const br = db.branches.find(b => b.id === brId);
+  if (!br) return;
+  const vc = getNormalizedVariantConfig(br);
+  const list = [...(vc[catKey] || [])];
+  list.splice(idx, 1);
+  vc[catKey] = list;
+  br.variantConfig = vc;
+  await cloudPushIfEnabled(db);
+  renderOptionManagerList();
+}
+
+async function resetBranchDefaultOptions() {
+  const db = loadLocalDB();
+  const brId = document.getElementById('varBranchSelect').value;
+  const br = db.branches.find(b => b.id === brId);
+  if (!br) return;
+  if (!confirm(`Kembalikan semua varian, rasa, toping, ukuran & extra kopi cabang ${br.name} ke pengaturan default?`)) return;
+  br.variantConfig = getDefaultVariantConfig(br.type);
+  await cloudPushIfEnabled(db);
+  renderOptionManagerList();
 }
 
 async function addOrUpdateMenu() {

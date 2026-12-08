@@ -1,22 +1,118 @@
-// Sinkronisasi data berbasis ID Akun & Cabang (v4)
+// Sinkronisasi data berbasis ID Akun & Cabang (v5 - Harga Varian, Rasa, Toping, Ukuran & Extra Kopi)
 const ACCOUNT_STORAGE_KEY = 'ALFARIZI_ACCOUNT_DB_V4';
 const LEGACY_STORAGE_KEY = 'ALFARIZI_ACCOUNT_DB_V3';
+
+function normalizeOptionItem(item, fallbackPrice = 0) {
+  if (typeof item === 'string') {
+    const trimmed = item.trim();
+    const match = trimmed.match(/^(.*?)\s*\(\s*\+?rp?\s*([\d.,]+)\s*\)$/i);
+    if (match) {
+      const cleanName = match[1].trim();
+      const num = Number(String(match[2]).replace(/[^0-9]/g, '')) || 0;
+      return { name: cleanName || trimmed, price: num };
+    }
+    return { name: trimmed, price: Number(fallbackPrice || 0) };
+  }
+  if (item && typeof item === 'object') {
+    const name = String(item.name || item.label || '').trim();
+    const rawPrice = item.price !== undefined ? item.price : (item.addPrice !== undefined ? item.addPrice : fallbackPrice);
+    const price = Math.max(0, Number(String(rawPrice || 0).replace(/[^0-9.-]/g, '')) || 0);
+    return { name, price };
+  }
+  return { name: '', price: 0 };
+}
+
+function normalizeOptionList(list, fallbackPrice = 0) {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set();
+  const out = [];
+  list.forEach(raw => {
+    const opt = normalizeOptionItem(raw, fallbackPrice);
+    if (!opt.name) return;
+    const key = opt.name.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(opt);
+  });
+  return out;
+}
 
 function getDefaultVariantConfig(branchType = '') {
   const isCoffee = /coffee|kopi|brew/i.test(branchType || '');
   return {
     variants: isCoffee
-      ? ['Original', 'Gula Aren', 'Caramel', 'Hazelnut', 'Coklat']
-      : ['Original', 'Pedas Level 1', 'Pedas Level 2', 'Pedas Level 3', 'Manis Gurih'],
+      ? [
+          { name: 'Original', price: 0 },
+          { name: 'Gula Aren', price: 3000 },
+          { name: 'Caramel', price: 4000 },
+          { name: 'Hazelnut', price: 4000 },
+          { name: 'Coklat', price: 3000 }
+        ]
+      : [
+          { name: 'Original', price: 0 },
+          { name: 'Pedas Level 1', price: 0 },
+          { name: 'Pedas Level 2', price: 1000 },
+          { name: 'Pedas Level 3', price: 2000 },
+          { name: 'Manis Gurih', price: 0 }
+        ],
     flavors: isCoffee
-      ? ['Signature Blend', 'Arabika', 'Robusta', 'Matcha', 'Coklat']
-      : ['Original', 'Kari Ayam', 'Keju Gurih', 'Bawang Pedas'],
+      ? [
+          { name: 'Signature Blend', price: 0 },
+          { name: 'Arabika', price: 3000 },
+          { name: 'Robusta', price: 0 },
+          { name: 'Matcha', price: 3000 },
+          { name: 'Coklat', price: 2000 }
+        ]
+      : [
+          { name: 'Original', price: 0 },
+          { name: 'Kari Ayam', price: 2000 },
+          { name: 'Keju Gurih', price: 3000 },
+          { name: 'Bawang Pedas', price: 1500 }
+        ],
     toppings: isCoffee
-      ? ['Tanpa Topping', 'Foam Susu', 'Choco Crumble', 'Caramel Drizzle']
-      : ['Tanpa Topping', 'Telur Ceplok', 'Kornet & Keju', 'Bakso Iris', 'Sosis'],
-    sizes: ['Normal', 'Large'],
-    coffeeExtras: ['Tanpa Extra', 'Extra Ice', 'Extra Espresso', 'Extra Ice + Extra Espresso']
+      ? [
+          { name: 'Tanpa Topping', price: 0 },
+          { name: 'Foam Susu', price: 3000 },
+          { name: 'Choco Crumble', price: 4000 },
+          { name: 'Caramel Drizzle', price: 3500 }
+        ]
+      : [
+          { name: 'Tanpa Topping', price: 0 },
+          { name: 'Telur Ceplok', price: 4000 },
+          { name: 'Kornet & Keju', price: 7000 },
+          { name: 'Bakso Iris', price: 5000 },
+          { name: 'Sosis', price: 5000 }
+        ],
+    sizes: [
+      { name: 'Normal', price: 0 },
+      { name: 'Large', price: 3000 }
+    ],
+    coffeeExtras: [
+      { name: 'Tanpa Extra', price: 0 },
+      { name: 'Extra Ice', price: 0 },
+      { name: 'Extra Espresso', price: 5000 },
+      { name: 'Extra Ice + Extra Espresso', price: 5000 }
+    ]
   };
+}
+
+function getNormalizedVariantConfig(branchOrType, rawConfig) {
+  const isObj = branchOrType && typeof branchOrType === 'object';
+  const branchType = isObj ? (branchOrType.type || '') : (branchOrType || '');
+  const cfg = isObj ? (branchOrType.variantConfig || {}) : (rawConfig || {});
+  const def = getDefaultVariantConfig(branchType);
+  return {
+    variants: cfg.variants !== undefined ? normalizeOptionList(cfg.variants, 0) : def.variants,
+    flavors: cfg.flavors !== undefined ? normalizeOptionList(cfg.flavors, 0) : def.flavors,
+    toppings: cfg.toppings !== undefined ? normalizeOptionList(cfg.toppings, 0) : def.toppings,
+    sizes: cfg.sizes !== undefined ? normalizeOptionList(cfg.sizes, 0) : def.sizes,
+    coffeeExtras: cfg.coffeeExtras !== undefined ? normalizeOptionList(cfg.coffeeExtras, 0) : def.coffeeExtras
+  };
+}
+
+function formatOptionPriceTag(price) {
+  const num = Math.max(0, Number(price || 0));
+  return num > 0 ? `+Rp ${num.toLocaleString('id-ID')}` : 'Gratis (Rp 0)';
 }
 
 function getDefaultAlfariziDB() {
@@ -107,7 +203,7 @@ function normalizeDB(rawObj) {
   db.totalWithdraw = Number(db.totalWithdraw || 0);
   db.branches = Array.isArray(db.branches) ? db.branches : def.branches;
   db.branches = db.branches.map(b => {
-    const vc = Object.assign({}, getDefaultVariantConfig(b.type), b.variantConfig || {});
+    const vc = getNormalizedVariantConfig(b);
     return Object.assign({
       allocatedCapital: 0,
       isOpen: true,

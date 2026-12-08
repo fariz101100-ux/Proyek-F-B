@@ -136,7 +136,6 @@
   .btn-red:hover { background: var(--red-dark); }
   .hidden { display: none !important; }
 
-  /* Modal Pilihan Varian / Rasa / Toping / Ukuran / Extra Kopi */
   .modal-backdrop {
     position: fixed;
     inset: 0;
@@ -151,15 +150,25 @@
     background: var(--white);
     border: 2px solid var(--red);
     border-radius: 14px;
-    max-width: 460px;
+    max-width: 470px;
     width: 100%;
     padding: 20px;
+    max-height: 90vh;
+    overflow-y: auto;
     box-shadow: 0 18px 40px rgba(0,0,0,0.22);
   }
-  .opt-group { margin-bottom: 12px; }
-  .opt-label { font-size: 12px; font-weight: 800; color: var(--red-dark); display: block; margin-bottom: 5px; }
+  .opt-group { margin-bottom: 11px; }
+  .opt-label { font-size: 12px; font-weight: 800; color: var(--red-dark); display: block; margin-bottom: 4px; }
   .opt-select { width: 100%; padding: 8px 10px; border: 1px solid #FCA5A5; border-radius: 8px; font-size: 13px; background: #FFF; }
   .cart-item-box { border-bottom: 1px dashed #FECACA; padding: 7px 0; font-size: 13px; }
+  .price-preview-box {
+    background: var(--red-soft);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 8px;
+    font-size: 12px;
+  }
 </style>
 </head>
 <body>
@@ -212,24 +221,40 @@
     <div class="hd" id="variantModalTitle">Pilih Varian Menu</div>
     <div class="opt-group">
       <label class="opt-label">Varian</label>
-      <select id="optVariant" class="opt-select"></select>
+      <select id="optVariant" class="opt-select" onchange="updateOrderModalPricePreview()"></select>
     </div>
     <div class="opt-group">
       <label class="opt-label">Rasa</label>
-      <select id="optFlavor" class="opt-select"></select>
+      <select id="optFlavor" class="opt-select" onchange="updateOrderModalPricePreview()"></select>
     </div>
     <div class="opt-group">
       <label class="opt-label">Toping</label>
-      <select id="optTopping" class="opt-select"></select>
+      <select id="optTopping" class="opt-select" onchange="updateOrderModalPricePreview()"></select>
     </div>
     <div class="opt-group">
       <label class="opt-label">Ukuran Porsi / Gelas</label>
-      <select id="optSize" class="opt-select"></select>
+      <select id="optSize" class="opt-select" onchange="updateOrderModalPricePreview()"></select>
     </div>
     <div id="optCoffeeGroup" class="opt-group hidden">
       <label class="opt-label">Tambahan Coffee Shop (Extra Ice / Extra Espresso)</label>
-      <select id="optCoffeeExtra" class="opt-select"></select>
+      <select id="optCoffeeExtra" class="opt-select" onchange="updateOrderModalPricePreview()"></select>
     </div>
+
+    <div class="price-preview-box">
+      <div style="display:flex;justify-content:space-between;">
+        <span>Harga Dasar Menu:</span>
+        <strong id="ordModalBasePrice">Rp 0</strong>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:3px;">
+        <span>Tambahan Varian / Toping / Ukuran:</span>
+        <strong id="ordModalAddonPrice" style="color:var(--red-dark);">+Rp 0</strong>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:5px;padding-top:5px;border-top:1px dashed #FCA5A5;font-size:14px;">
+        <strong>Harga Per Item:</strong>
+        <strong id="ordModalUnitPrice" style="color:var(--red);">Rp 0</strong>
+      </div>
+    </div>
+
     <div style="display:flex;gap:8px;margin-top:14px;">
       <button class="btn-red" style="flex:1;" onclick="confirmVariantAdd()">+ Tambah ke Pesanan</button>
       <button class="btn-minus" onclick="closeVariantModal()">Batal</button>
@@ -244,6 +269,7 @@ const ORDER_SESSION_KEY = 'ALFARIZI_ORDER_SESSION_V4';
 let custSession = null;
 let selectedOrder = [];
 let pendingMenuId = null;
+let activeOrderConfig = null;
 
 function fmtRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
 
@@ -309,6 +335,45 @@ function getMenuCartQty(menuId) {
   return selectedOrder.filter(i => i.id === menuId).reduce((a, b) => a + b.qty, 0);
 }
 
+function fillOptionSelect(selectEl, list, fallbackList) {
+  const arr = (Array.isArray(list) && list.length) ? list : fallbackList;
+  selectEl.innerHTML = arr.map((opt, idx) => {
+    const p = Number(opt.price || 0);
+    const label = p > 0 ? `${opt.name} (+${fmtRp(p)})` : `${opt.name} (Gratis)`;
+    return `<option value="${idx}" data-name="${opt.name}" data-price="${p}">${label}</option>`;
+  }).join('');
+}
+
+function getSelectedOptionObj(selectEl) {
+  const optEl = selectEl && selectEl.options[selectEl.selectedIndex];
+  if (!optEl) return { name: '', price: 0 };
+  return {
+    name: optEl.getAttribute('data-name') || optEl.textContent || '',
+    price: Number(optEl.getAttribute('data-price') || 0)
+  };
+}
+
+function updateOrderModalPricePreview() {
+  if (!pendingMenuId || !custSession) return;
+  const db = loadLocalDB();
+  const br = (db.branches || []).find(b => b.id === custSession.branchId);
+  const m = br?.menus.find(x => x.id === pendingMenuId);
+  if (!m) return;
+
+  const v = getSelectedOptionObj(document.getElementById('optVariant'));
+  const f = getSelectedOptionObj(document.getElementById('optFlavor'));
+  const t = getSelectedOptionObj(document.getElementById('optTopping'));
+  const s = getSelectedOptionObj(document.getElementById('optSize'));
+  const isCoffeeHidden = document.getElementById('optCoffeeGroup').classList.contains('hidden');
+  const c = isCoffeeHidden ? { name: '', price: 0 } : getSelectedOptionObj(document.getElementById('optCoffeeExtra'));
+
+  const basePrice = Number(m.price || 0);
+  const addonPrice = v.price + f.price + t.price + s.price + c.price;
+  document.getElementById('ordModalBasePrice').textContent = fmtRp(basePrice);
+  document.getElementById('ordModalAddonPrice').textContent = `+${fmtRp(addonPrice)}`;
+  document.getElementById('ordModalUnitPrice').textContent = fmtRp(basePrice + addonPrice);
+}
+
 function openVariantModal(menuId) {
   if (!custSession) return;
   const db = loadLocalDB();
@@ -318,21 +383,25 @@ function openVariantModal(menuId) {
   if (getMenuCartQty(menuId) + 1 > m.stock) return alert('Stok menu tidak mencukupi.');
 
   pendingMenuId = menuId;
-  const vc = Object.assign({}, getDefaultVariantConfig(br.type), br.variantConfig || {});
-  document.getElementById('variantModalTitle').textContent = `Opsi Pesanan: ${m.name}`;
-  document.getElementById('optVariant').innerHTML = (vc.variants || ['Original']).map(v => `<option value="${v}">${v}</option>`).join('');
-  document.getElementById('optFlavor').innerHTML = (vc.flavors || ['Original']).map(v => `<option value="${v}">${v}</option>`).join('');
-  document.getElementById('optTopping').innerHTML = (vc.toppings || ['Tanpa Topping']).map(v => `<option value="${v}">${v}</option>`).join('');
-  document.getElementById('optSize').innerHTML = (vc.sizes || ['Normal', 'Large']).map(v => `<option value="${v}">${v}</option>`).join('');
+  const vc = getNormalizedVariantConfig(br);
+  activeOrderConfig = vc;
+
+  document.getElementById('variantModalTitle').textContent = `Opsi Pesanan: ${m.name} (${fmtRp(m.price)})`;
+  fillOptionSelect(document.getElementById('optVariant'), vc.variants, [{ name: 'Original', price: 0 }]);
+  fillOptionSelect(document.getElementById('optFlavor'), vc.flavors, [{ name: 'Original', price: 0 }]);
+  fillOptionSelect(document.getElementById('optTopping'), vc.toppings, [{ name: 'Tanpa Topping', price: 0 }]);
+  fillOptionSelect(document.getElementById('optSize'), vc.sizes, [{ name: 'Normal', price: 0 }]);
 
   const isCoffeeBranch = /coffee|kopi|brew/i.test(br.type || '') || /kopi|espresso|latte|matcha|coffee/i.test(m.category || '') || /kopi|espresso|latte|matcha/i.test(m.name || '');
   const coffeeGrp = document.getElementById('optCoffeeGroup');
   if (isCoffeeBranch) {
     coffeeGrp.classList.remove('hidden');
-    document.getElementById('optCoffeeExtra').innerHTML = (vc.coffeeExtras || ['Tanpa Extra', 'Extra Ice', 'Extra Espresso']).map(v => `<option value="${v}">${v}</option>`).join('');
+    fillOptionSelect(document.getElementById('optCoffeeExtra'), vc.coffeeExtras, [{ name: 'Tanpa Extra', price: 0 }]);
   } else {
     coffeeGrp.classList.add('hidden');
   }
+
+  updateOrderModalPricePreview();
   document.getElementById('variantModal').classList.remove('hidden');
 }
 
@@ -348,15 +417,24 @@ function confirmVariantAdd() {
   const m = br?.menus.find(x => x.id === pendingMenuId);
   if (!m) return closeVariantModal();
 
-  const variant = document.getElementById('optVariant').value;
-  const flavor = document.getElementById('optFlavor').value;
-  const topping = document.getElementById('optTopping').value;
-  const size = document.getElementById('optSize').value;
-  const coffeeExtra = document.getElementById('optCoffeeGroup').classList.contains('hidden') ? '' : document.getElementById('optCoffeeExtra').value;
+  const v = getSelectedOptionObj(document.getElementById('optVariant'));
+  const f = getSelectedOptionObj(document.getElementById('optFlavor'));
+  const t = getSelectedOptionObj(document.getElementById('optTopping'));
+  const s = getSelectedOptionObj(document.getElementById('optSize'));
+  const isCoffeeHidden = document.getElementById('optCoffeeGroup').classList.contains('hidden');
+  const c = isCoffeeHidden ? { name: '', price: 0 } : getSelectedOptionObj(document.getElementById('optCoffeeExtra'));
 
-  const optsList = [variant, flavor !== 'Original' ? 'Rasa: ' + flavor : '', topping !== 'Tanpa Topping' ? 'Toping: ' + topping : '', size, coffeeExtra && coffeeExtra !== 'Tanpa Extra' ? coffeeExtra : ''].filter(Boolean);
-  const optionSummary = optsList.join(', ');
-  const lineKey = `${m.id}__${optionSummary}`;
+  const parts = [];
+  if (v.name) parts.push(v.price > 0 ? `${v.name} (+${fmtRp(v.price)})` : v.name);
+  if (f.name && f.name !== 'Original') parts.push(f.price > 0 ? `Rasa: ${f.name} (+${fmtRp(f.price)})` : `Rasa: ${f.name}`);
+  if (t.name && !/^tanpa topping$/i.test(t.name)) parts.push(t.price > 0 ? `Toping: ${t.name} (+${fmtRp(t.price)})` : `Toping: ${t.name}`);
+  if (s.name) parts.push(s.price > 0 ? `${s.name} (+${fmtRp(s.price)})` : s.name);
+  if (c.name && !/^tanpa extra$/i.test(c.name)) parts.push(c.price > 0 ? `${c.name} (+${fmtRp(c.price)})` : c.name);
+
+  const optionSummary = parts.join(', ');
+  const addonTotal = v.price + f.price + t.price + s.price + c.price;
+  const unitPrice = Number(m.price || 0) + addonTotal;
+  const lineKey = `${m.id}__${optionSummary}__${unitPrice}`;
 
   const found = selectedOrder.find(x => x.lineKey === lineKey);
   if (found) found.qty += 1;
@@ -365,7 +443,9 @@ function confirmVariantAdd() {
       lineKey,
       id: m.id,
       name: m.name,
-      price: m.price,
+      basePrice: Number(m.price || 0),
+      addonPrice: addonTotal,
+      price: unitPrice,
       qty: 1,
       optionSummary
     });
@@ -397,7 +477,7 @@ function renderOrderBox() {
         <strong>${i.qty}x ${i.name}</strong>
         <strong>${fmtRp(i.qty * i.price)}</strong>
       </div>
-      <div style="font-size:11px;color:var(--red-dark);margin-top:2px;">${i.optionSummary || 'Standar'}</div>
+      <div style="font-size:11px;color:var(--red-dark);margin-top:2px;">${i.optionSummary || 'Standar'} (${fmtRp(i.price)}/item)</div>
     </div>`).join('');
   const tot = selectedOrder.reduce((a, c) => a + c.qty * c.price, 0);
   document.getElementById('orderTotal').textContent = fmtRp(tot);

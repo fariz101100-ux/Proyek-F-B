@@ -331,24 +331,40 @@
     <div class="card-hd" id="posVariantTitle">Pilih Varian Menu</div>
     <div class="opt-group">
       <label class="opt-label">Varian</label>
-      <select id="posOptVariant" class="opt-select"></select>
+      <select id="posOptVariant" class="opt-select" onchange="updatePosModalPricePreview()"></select>
     </div>
     <div class="opt-group">
       <label class="opt-label">Rasa</label>
-      <select id="posOptFlavor" class="opt-select"></select>
+      <select id="posOptFlavor" class="opt-select" onchange="updatePosModalPricePreview()"></select>
     </div>
     <div class="opt-group">
       <label class="opt-label">Toping</label>
-      <select id="posOptTopping" class="opt-select"></select>
+      <select id="posOptTopping" class="opt-select" onchange="updatePosModalPricePreview()"></select>
     </div>
     <div class="opt-group">
       <label class="opt-label">Ukuran</label>
-      <select id="posOptSize" class="opt-select"></select>
+      <select id="posOptSize" class="opt-select" onchange="updatePosModalPricePreview()"></select>
     </div>
     <div id="posCoffeeExtraGroup" class="opt-group hidden">
       <label class="opt-label">Coffee Shop (Extra Ice / Extra Espresso)</label>
-      <select id="posOptCoffeeExtra" class="opt-select"></select>
+      <select id="posOptCoffeeExtra" class="opt-select" onchange="updatePosModalPricePreview()"></select>
     </div>
+
+    <div style="background:var(--red-soft);border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-top:8px;font-size:12px;">
+      <div style="display:flex;justify-content:space-between;">
+        <span>Harga Dasar Menu:</span>
+        <strong id="posModalBasePrice">Rp 0</strong>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:3px;">
+        <span>Tambahan Varian / Toping / Ukuran:</span>
+        <strong id="posModalAddonPrice" style="color:var(--red-dark);">+Rp 0</strong>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:5px;padding-top:5px;border-top:1px dashed #FCA5A5;font-size:14px;">
+        <strong>Harga Per Item:</strong>
+        <strong id="posModalUnitPrice" style="color:var(--red);">Rp 0</strong>
+      </div>
+    </div>
+
     <div style="display:flex;gap:8px;margin-top:14px;">
       <button class="btn-red" style="flex:1;" onclick="confirmPosVariantAdd()">+ Tambah ke Keranjang</button>
       <button class="btn-outline-red" onclick="closePosVariantModal()">Batal</button>
@@ -497,6 +513,45 @@ function getCartQtyForMenu(menuId) {
   return cart.filter(c => c.id === menuId).reduce((a, b) => a + b.qty, 0);
 }
 
+function fillPosOptionSelect(selectEl, list, fallbackList) {
+  const arr = (Array.isArray(list) && list.length) ? list : fallbackList;
+  selectEl.innerHTML = arr.map((opt, idx) => {
+    const p = Number(opt.price || 0);
+    const label = p > 0 ? `${opt.name} (+${fmtRp(p)})` : `${opt.name} (Gratis)`;
+    return `<option value="${idx}" data-name="${opt.name}" data-price="${p}">${label}</option>`;
+  }).join('');
+}
+
+function getPosSelectedOptionObj(selectEl) {
+  const optEl = selectEl && selectEl.options[selectEl.selectedIndex];
+  if (!optEl) return { name: '', price: 0 };
+  return {
+    name: optEl.getAttribute('data-name') || optEl.textContent || '',
+    price: Number(optEl.getAttribute('data-price') || 0)
+  };
+}
+
+function updatePosModalPricePreview() {
+  if (!pendingPosMenuId || !session) return;
+  const db = loadLocalDB();
+  const br = db.branches.find(b => b.id === session.branchId);
+  const m = br?.menus.find(x => x.id === pendingPosMenuId);
+  if (!m) return;
+
+  const v = getPosSelectedOptionObj(document.getElementById('posOptVariant'));
+  const f = getPosSelectedOptionObj(document.getElementById('posOptFlavor'));
+  const t = getPosSelectedOptionObj(document.getElementById('posOptTopping'));
+  const s = getPosSelectedOptionObj(document.getElementById('posOptSize'));
+  const isCoffeeHidden = document.getElementById('posCoffeeExtraGroup').classList.contains('hidden');
+  const c = isCoffeeHidden ? { name: '', price: 0 } : getPosSelectedOptionObj(document.getElementById('posOptCoffeeExtra'));
+
+  const basePrice = Number(m.price || 0);
+  const addonPrice = v.price + f.price + t.price + s.price + c.price;
+  document.getElementById('posModalBasePrice').textContent = fmtRp(basePrice);
+  document.getElementById('posModalAddonPrice').textContent = `+${fmtRp(addonPrice)}`;
+  document.getElementById('posModalUnitPrice').textContent = fmtRp(basePrice + addonPrice);
+}
+
 function openPosVariantModal(menuId) {
   if (!session) return;
   const db = loadLocalDB();
@@ -507,21 +562,23 @@ function openPosVariantModal(menuId) {
   if (getCartQtyForMenu(menuId) + 1 > m.stock) return alert('Stok tidak mencukupi!');
 
   pendingPosMenuId = menuId;
-  const vc = Object.assign({}, getDefaultVariantConfig(br.type), br.variantConfig || {});
-  document.getElementById('posVariantTitle').textContent = `Opsi Menu: ${m.name}`;
-  document.getElementById('posOptVariant').innerHTML = (vc.variants || ['Original']).map(v => `<option value="${v}">${v}</option>`).join('');
-  document.getElementById('posOptFlavor').innerHTML = (vc.flavors || ['Original']).map(v => `<option value="${v}">${v}</option>`).join('');
-  document.getElementById('posOptTopping').innerHTML = (vc.toppings || ['Tanpa Topping']).map(v => `<option value="${v}">${v}</option>`).join('');
-  document.getElementById('posOptSize').innerHTML = (vc.sizes || ['Normal', 'Large']).map(v => `<option value="${v}">${v}</option>`).join('');
+  const vc = getNormalizedVariantConfig(br);
+  document.getElementById('posVariantTitle').textContent = `Opsi Menu: ${m.name} (${fmtRp(m.price)})`;
+  fillPosOptionSelect(document.getElementById('posOptVariant'), vc.variants, [{ name: 'Original', price: 0 }]);
+  fillPosOptionSelect(document.getElementById('posOptFlavor'), vc.flavors, [{ name: 'Original', price: 0 }]);
+  fillPosOptionSelect(document.getElementById('posOptTopping'), vc.toppings, [{ name: 'Tanpa Topping', price: 0 }]);
+  fillPosOptionSelect(document.getElementById('posOptSize'), vc.sizes, [{ name: 'Normal', price: 0 }]);
 
   const isCoffee = /coffee|kopi|brew/i.test(br.type || '') || /kopi|espresso|latte|matcha|coffee/i.test(m.category || '') || /kopi|espresso|latte|matcha/i.test(m.name || '');
   const grp = document.getElementById('posCoffeeExtraGroup');
   if (isCoffee) {
     grp.classList.remove('hidden');
-    document.getElementById('posOptCoffeeExtra').innerHTML = (vc.coffeeExtras || ['Tanpa Extra', 'Extra Ice', 'Extra Espresso']).map(v => `<option value="${v}">${v}</option>`).join('');
+    fillPosOptionSelect(document.getElementById('posOptCoffeeExtra'), vc.coffeeExtras, [{ name: 'Tanpa Extra', price: 0 }]);
   } else {
     grp.classList.add('hidden');
   }
+
+  updatePosModalPricePreview();
   document.getElementById('posVariantModal').classList.remove('hidden');
 }
 
@@ -537,17 +594,28 @@ function confirmPosVariantAdd() {
   const m = br?.menus.find(x => x.id === pendingPosMenuId);
   if (!m) return closePosVariantModal();
 
-  const variant = document.getElementById('posOptVariant').value;
-  const flavor = document.getElementById('posOptFlavor').value;
-  const topping = document.getElementById('posOptTopping').value;
-  const size = document.getElementById('posOptSize').value;
-  const coffeeExtra = document.getElementById('posCoffeeExtraGroup').classList.contains('hidden') ? '' : document.getElementById('posOptCoffeeExtra').value;
-  const optText = [variant, flavor !== 'Original' ? 'Rasa: ' + flavor : '', topping !== 'Tanpa Topping' ? 'Toping: ' + topping : '', size, coffeeExtra && coffeeExtra !== 'Tanpa Extra' ? coffeeExtra : ''].filter(Boolean).join(', ');
-  const lineKey = `${m.id}__${optText}`;
+  const v = getPosSelectedOptionObj(document.getElementById('posOptVariant'));
+  const f = getPosSelectedOptionObj(document.getElementById('posOptFlavor'));
+  const t = getPosSelectedOptionObj(document.getElementById('posOptTopping'));
+  const s = getPosSelectedOptionObj(document.getElementById('posOptSize'));
+  const isCoffeeHidden = document.getElementById('posCoffeeExtraGroup').classList.contains('hidden');
+  const c = isCoffeeHidden ? { name: '', price: 0 } : getPosSelectedOptionObj(document.getElementById('posOptCoffeeExtra'));
 
-  const existing = cart.find(c => c.lineKey === lineKey);
+  const parts = [];
+  if (v.name) parts.push(v.price > 0 ? `${v.name} (+${fmtRp(v.price)})` : v.name);
+  if (f.name && f.name !== 'Original') parts.push(f.price > 0 ? `Rasa: ${f.name} (+${fmtRp(f.price)})` : `Rasa: ${f.name}`);
+  if (t.name && !/^tanpa topping$/i.test(t.name)) parts.push(t.price > 0 ? `Toping: ${t.name} (+${fmtRp(t.price)})` : `Toping: ${t.name}`);
+  if (s.name) parts.push(s.price > 0 ? `${s.name} (+${fmtRp(s.price)})` : s.name);
+  if (c.name && !/^tanpa extra$/i.test(c.name)) parts.push(c.price > 0 ? `${c.name} (+${fmtRp(c.price)})` : c.name);
+
+  const optText = parts.join(', ');
+  const addonTotal = v.price + f.price + t.price + s.price + c.price;
+  const unitPrice = Number(m.price || 0) + addonTotal;
+  const lineKey = `${m.id}__${optText}__${unitPrice}`;
+
+  const existing = cart.find(cItem => cItem.lineKey === lineKey);
   if (existing) existing.qty += 1;
-  else cart.push({ lineKey, id: m.id, name: m.name, price: m.price, qty: 1, optionSummary: optText });
+  else cart.push({ lineKey, id: m.id, name: m.name, basePrice: Number(m.price || 0), addonPrice: addonTotal, price: unitPrice, qty: 1, optionSummary: optText });
 
   closePosVariantModal();
   renderCart();
