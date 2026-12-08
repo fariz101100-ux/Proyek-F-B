@@ -336,15 +336,70 @@
         <span id="detailBranchTitle">Detail Cabang</span>
         <span id="detailBranchSub" class="sub-title"></span>
       </div>
-      <div class="grid-4" id="detailBranchKpis"></div>
 
-      <div style="border-top:1px solid var(--border);padding-top:14px;margin-top:8px;">
-        <div class="card-title"><span>Deposit Modal Cabang & Setor Laba Bersih ke Dompet Utama</span></div>
-        <div class="form-row">
-          <input type="number" id="brModalTopupInput" placeholder="Tambah Modal dari Dompet Utama (Rp)" min="1">
-          <button class="btn-green" onclick="topupCurrentBranchFromMain()">Deposit Modal ke Cabang</button>
-          <input type="number" id="brSetorProfitInput" placeholder="Setor Laba Bersih ke Dompet Utama (Rp)" min="1">
-          <button class="btn-amber" onclick="setorCurrentBranchToMain()">Setor ke Dompet Utama</button>
+      <!-- PANEL SALDO KESELURUHAN KASIR / CABANG + DEPOSIT MODAL & SETOR DOMPET UTAMA -->
+      <div class="panel-box" style="margin-bottom:14px;">
+        <div class="panel-hdr">
+          <div>
+            <div class="panel-title">Total Saldo Keseluruhan Kasir / Cabang Usaha</div>
+            <div class="sub-title" id="branchTotalBalanceSubInfo">Menghitung modal disalurkan + hasil penjualan / laba bersih dikurangi pengeluaran & setoran cabang.</div>
+          </div>
+          <span class="badge b-in" id="branchOverallSaldoBadge">Saldo Cabang: Rp 0</span>
+        </div>
+
+        <div class="mini-stat-row" id="branchOverallSaldoStats"></div>
+
+        <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:8px;">
+          <div style="font-size:12px;font-weight:700;margin-bottom:8px;">Deposit Modal Cabang & Setor ke Dompet Utama</div>
+          <div class="form-row" style="margin-bottom:0;">
+            <input type="number" id="brModalTopupInput" placeholder="Deposit Modal ke Cabang dari Dompet Utama (Rp)" min="1">
+            <button class="btn-green" onclick="topupCurrentBranchFromMain()">Deposit Modal ke Cabang</button>
+            <input type="number" id="brSetorProfitInput" placeholder="Setor Laba / Saldo Cabang ke Dompet Utama (Rp)" min="1">
+            <button class="btn-amber" onclick="setorCurrentBranchToMain()">Setor ke Dompet Utama</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL REKAP HARIAN & TOTAL BULANAN DIATAS -->
+      <div class="panel-2col" style="margin-bottom:0;">
+        <div class="panel-box">
+          <div class="panel-hdr">
+            <div>
+              <div class="panel-title">Panel Rekap Hasil Harian (Per Shift / Closing)</div>
+              <div class="sub-title" id="dailyPanelSubInfo">Saat OPEN di hari baru, sesi harian mulai dari Rp 0.</div>
+            </div>
+            <span class="badge b-dep" id="dailyCurrentSessionBadge">Shift Aktif: Rp 0</span>
+          </div>
+
+          <div class="mini-stat-row" id="dailyActiveSessionStats"></div>
+
+          <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:6px;">
+            Riwayat Closingan Harian Tercatat (Hari, Tanggal & Waktu WIB)
+          </div>
+          <div id="branchClosingArchive" style="max-height:300px;overflow-y:auto;font-size:12px;color:var(--text-muted);">
+            Belum ada data closingan harian cabang.
+          </div>
+        </div>
+
+        <div class="panel-box">
+          <div class="panel-hdr">
+            <div>
+              <div class="panel-title">Panel Total Bulanan & Komparasi Antar Bulan</div>
+              <div class="sub-title" id="monthlyPanelSubInfo">Menjumlahkan setiap hari selama cabang buka hingga tutup buku akhir bulan.</div>
+            </div>
+            <button class="btn-amber" style="padding:6px 10px;font-size:11px;" onclick="closeAndResetMonthlyBook()">
+              Tutup Buku & Reset Bulan Baru
+            </button>
+          </div>
+
+          <div class="mini-stat-row" id="monthlyCurrentBookStats"></div>
+
+          <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:6px;">
+            Arsip Pembukuan Bulanan Tersimpan (Untuk Komparasi Antar Bulan)
+          </div>
+          <div id="branchMonthlyComparisonList" style="max-height:300px;overflow-y:auto;font-size:12px;color:var(--text-muted);">
+            Belum ada arsip pembukuan bulan sebelumnya.
+          </div>
         </div>
       </div>
     </div>
@@ -392,53 +447,6 @@
         <tbody id="branchLedgerBody"></tbody>
       </table>
       <div class="pagination" id="branchPagination"></div>
-    </div>
-
-    <div class="card">
-      <div class="card-title"><span>Panel Rekap Harian & Total Bulanan Cabang</span></div>
-      <div class="panel-2col">
-        <!-- PANEL 1: REKAP HASIL HARIAN (Mulai dari 0 saat OPEN hari baru, lengkap Hari, Tgl & Waktu WIB setelah CLOSE) -->
-        <div class="panel-box">
-          <div class="panel-hdr">
-            <div>
-              <div class="panel-title">1. Panel Rekap Hasil Harian (Per Shift / Closing)</div>
-              <div class="sub-title" id="dailyPanelSubInfo">Saat OPEN di hari baru, sesi harian mulai dari Rp 0.</div>
-            </div>
-            <span class="badge b-dep" id="dailyCurrentSessionBadge">Shift Aktif: Rp 0</span>
-          </div>
-
-          <div class="mini-stat-row" id="dailyActiveSessionStats"></div>
-
-          <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:6px;">
-            Riwayat Closingan Harian Tercatat (Hari, Tanggal & Waktu WIB)
-          </div>
-          <div id="branchClosingArchive" style="max-height:300px;overflow-y:auto;font-size:12px;color:var(--text-muted);">
-            Belum ada data closingan harian cabang.
-          </div>
-        </div>
-
-        <!-- PANEL 2: TOTAL BULANAN & KOMPARASI ANTAR BULAN (Reset tutup buku akhir bulan & arsip komparasi) -->
-        <div class="panel-box">
-          <div class="panel-hdr">
-            <div>
-              <div class="panel-title">2. Panel Total Bulanan & Komparasi Antar Bulan</div>
-              <div class="sub-title" id="monthlyPanelSubInfo">Menjumlahkan setiap hari selama cabang buka hingga tutup buku akhir bulan.</div>
-            </div>
-            <button class="btn-amber" style="padding:6px 10px;font-size:11px;" onclick="closeAndResetMonthlyBook()">
-              Tutup Buku & Reset Bulan Baru
-            </button>
-          </div>
-
-          <div class="mini-stat-row" id="monthlyCurrentBookStats"></div>
-
-          <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:6px;">
-            Arsip Pembukuan Bulanan Tersimpan (Untuk Komparasi Antar Bulan)
-          </div>
-          <div id="branchMonthlyComparisonList" style="max-height:300px;overflow-y:auto;font-size:12px;color:var(--text-muted);">
-            Belum ada arsip pembukuan bulan sebelumnya.
-          </div>
-        </div>
-      </div>
     </div>
   </section>
 </div>
@@ -659,6 +667,7 @@ async function setorCurrentBranchToMain() {
 
   const returnFromAlloc = Math.min(amount, Number(br.allocatedCapital || 0));
   br.allocatedCapital = Math.max(0, Number(br.allocatedCapital || 0) - returnFromAlloc);
+  br.totalSetorDompetUtama = Number(br.totalSetorDompetUtama || 0) + amount;
   db.modalDeposit = Number(db.modalDeposit || 0) + amount;
   db.kasirSetoranTotal = Number(db.kasirSetoranTotal || 0) + amount;
 
@@ -1183,6 +1192,9 @@ function renderBranchDetail(dbArg, allTxsArg, branchIdArg) {
   document.getElementById('branchMenuFormTitle').textContent = 'Tambah Menu Baru di ' + br.name;
 
   br.monthlyResetCutoff = br.monthlyResetCutoff || null;
+  br.monthlyArchives = br.monthlyArchives || [];
+  const closings = br.closings || [];
+
   const cutoffTime = br.monthlyResetCutoff ? new Date(br.monthlyResetCutoff).getTime() : 0;
   const isAfterCutoff = (isoOrDateStr) => {
     if (!cutoffTime) return true;
@@ -1190,66 +1202,47 @@ function renderBranchDetail(dbArg, allTxsArg, branchIdArg) {
     return !isNaN(t) && t >= cutoffTime;
   };
 
-  const txsAll = allTxs.filter(t => t.branchId === br.id);
-  const txs = txsAll.filter(t => isAfterCutoff(t.time));
-  const inc = txs.filter(t => t.type === 'PEMASUKAN').reduce((a, c) => a + Number(c.amount || 0), 0);
-  const exp = txs.filter(t => t.type === 'PENGELUARAN').reduce((a, c) => a + Number(c.amount || 0), 0);
+  const activeBucketTxs = getAllTransactions(db).filter(t => t.branchId === br.id);
+
+  // === 1. PANEL TOTAL SALDO KESELURUHAN KASIR / CABANG USAHA (TERHUBUNG DENGAN HARIAN & BULANAN) ===
   const alloc = Number(br.allocatedCapital || 0);
-  const kasCabang = alloc + inc - exp;
-  const labaBersihCabang = inc - exp;
+  const totalSetorUtama = Number(br.totalSetorDompetUtama || 0);
+
+  // Hitung total penjualan/masuk & pengeluaran di buku aktif (closings setelah cutoff + transaksi aktif setelah cutoff)
+  const closedInCurrentBookTop = closings.filter(c => isAfterCutoff(c.closedAt || c.openDate));
+  const closedIncTop = closedInCurrentBookTop.reduce((a, c) => a + Number(c.income || 0), 0);
+  const closedExpTop = closedInCurrentBookTop.reduce((a, c) => a + Number(c.expense || 0), 0);
+
+  const activeBookTxsTop = activeBucketTxs.filter(t => isAfterCutoff(t.time));
+  const openIncTop = activeBookTxsTop.filter(t => t.type === 'PEMASUKAN').reduce((a, c) => a + Number(c.amount || 0), 0);
+  const openExpTop = activeBookTxsTop.filter(t => t.type === 'PENGELUARAN').reduce((a, c) => a + Number(c.amount || 0), 0);
+
+  const bookInc = closedIncTop + openIncTop;
+  const bookExp = closedExpTop + openExpTop;
+  const labaBersihBuku = bookInc - bookExp;
+  const saldoKeseluruhanCabang = alloc + labaBersihBuku - totalSetorUtama;
   const bookLabel = br.monthlyBookLabel || formatHariTanggalWIB(new Date()).isoDateWIB.slice(0, 7);
 
-  document.getElementById('detailBranchKpis').innerHTML = `
-    <div class="card"><div class="kpi-label">Modal / Kas Cabang</div><div class="kpi-val ${kasCabang >= 0 ? 'pos' : 'neg'}">${fmtRp(kasCabang)}</div><div class="sub-title">Modal Disalurkan: ${fmtRp(alloc)} • Buku: ${bookLabel}</div></div>
-    <div class="card"><div class="kpi-label">Omset Cabang (${bookLabel})</div><div class="kpi-val pos">${fmtRp(inc)}</div></div>
-    <div class="card"><div class="kpi-label">Pengeluaran Cabang (${bookLabel})</div><div class="kpi-val neg">${fmtRp(exp)}</div></div>
-    <div class="card"><div class="kpi-label">Laba / Arus Bersih (${bookLabel})</div><div class="kpi-val ${labaBersihCabang >= 0 ? 'pos' : 'neg'}">${fmtRp(labaBersihCabang)}</div></div>`;
+  document.getElementById('branchTotalBalanceSubInfo').textContent =
+    `Periode Buku: ${bookLabel} • Modal Disalurkan: ${fmtRp(alloc)} + Laba/Hasil (${fmtRp(labaBersihBuku)}) - Disetor ke Dompet Utama (${fmtRp(totalSetorUtama)})`;
+  document.getElementById('branchOverallSaldoBadge').textContent = `Saldo Kasir / Cabang: ${fmtRp(saldoKeseluruhanCabang)}`;
+  document.getElementById('branchOverallSaldoBadge').className = `badge ${saldoKeseluruhanCabang >= 0 ? 'b-in' : 'b-out'}`;
 
-  document.getElementById('branchDetailMenuTableBody').innerHTML = br.menus.map(m => `
-    <tr>
-      <td><strong>${m.name}</strong> <span class="sub-title">(${m.category})</span></td>
-      <td>${fmtRp(m.price)}</td>
-      <td>${m.stock}</td>
-      <td>
-        <button onclick="quickEditMenu('${br.id}','${m.id}','price')">Harga</button>
-        <button onclick="quickEditMenu('${br.id}','${m.id}','stock')">Stok</button>
-        <button class="btn-red" onclick="deleteMenu('${br.id}','${m.id}')">Hapus</button>
-      </td>
-    </tr>`).join('');
-
-  const closings = br.closings || [];
-  document.getElementById('branchClosingArchive').innerHTML = closings.length
-    ? closings.map(c => `<div style="padding:8px 0;border-bottom:1px solid var(--border);">
-        <strong>Tanggal Open: ${c.openDate}</strong> • Masuk: ${fmtRp(c.income)} | Keluar: ${fmtRp(c.expense)} | Setor Dompet Utama: ${fmtRp(c.setorDompetUtama || 0)}<br>
-        <span>Stok Bahan Baku: ${c.rawStockNote}</span>
-      </div>`).join('')
-    : 'Belum ada data closingan cabang.';
-
-  const filter = document.getElementById('branchFilterType').value;
-  const pageSize = Number(document.getElementById('branchPageSize').value);
-  const filtered = txs.filter(t => filter === 'ALL' || t.type === filter);
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  if (branchPage > totalPages) branchPage = totalPages;
-  const slice = filtered.slice((branchPage - 1) * pageSize, branchPage * pageSize);
-
-  document.getElementById('branchLedgerBody').innerHTML = slice.map(t => `
-    <tr>
-      <td>${new Date(t.time).toLocaleString('id-ID')}</td>
-      <td><span class="badge ${t.type === 'PEMASUKAN' ? 'b-in' : 'b-out'}">${t.type}</span></td>
-      <td>${t.note} <span class="sub-title">[${t.accountId || '-'}]</span></td>
-      <td>${t.qty || 1}</td>
-      <td class="${t.type === 'PEMASUKAN' ? 'pos' : 'neg'}"><strong>${fmtRp(t.amount)}</strong></td>
-    </tr>`).join('') || '<tr><td colspan="5">Belum ada transaksi di cabang ini.</td></tr>';
-
-  document.getElementById('branchPagination').innerHTML = `
-    <span>Halaman ${branchPage} dari ${totalPages} (${filtered.length} catatan)</span>
-    <div class="page-btns">
-      <button onclick="branchPage=Math.max(1,branchPage-1);renderBranchDetail()">Prev</button>
-      <button onclick="branchPage=Math.min(${totalPages},branchPage+1);renderBranchDetail()">Next</button>
+  document.getElementById('branchOverallSaldoStats').innerHTML = `
+    <div class="mini-stat-cell">
+      <div class="mini-stat-lbl">Saldo Keseluruhan Kasir / Cabang</div>
+      <div class="mini-stat-val ${saldoKeseluruhanCabang >= 0 ? 'pos' : 'neg'}">${fmtRp(saldoKeseluruhanCabang)}</div>
+    </div>
+    <div class="mini-stat-cell">
+      <div class="mini-stat-lbl">Modal Disalurkan ke Cabang</div>
+      <div class="mini-stat-val pos">${fmtRp(alloc)}</div>
+    </div>
+    <div class="mini-stat-cell">
+      <div class="mini-stat-lbl">Laba / Hasil Buku (${bookLabel})</div>
+      <div class="mini-stat-val ${labaBersihBuku >= 0 ? 'pos' : 'neg'}">${fmtRp(labaBersihBuku)}</div>
     </div>`;
 
-  // === PANEL 1: REKAP HASIL HARIAN (Mulai dari 0 saat OPEN hari baru, lengkap Hari, Tgl & Waktu WIB setelah CLOSE) ===
-  const activeBucketTxs = getAllTransactions(db).filter(t => t.branchId === br.id);
+  // === 2. PANEL REKAP HASIL HARIAN (Mulai dari 0 saat OPEN hari baru, lengkap Hari, Tgl & Waktu WIB setelah CLOSE) ===
   const activeDayInc = activeBucketTxs.filter(t => t.type === 'PEMASUKAN').reduce((a, c) => a + Number(c.amount || 0), 0);
   const activeDayExp = activeBucketTxs.filter(t => t.type === 'PENGELUARAN').reduce((a, c) => a + Number(c.amount || 0), 0);
   const activeDayNet = activeDayInc - activeDayExp;
@@ -1304,25 +1297,14 @@ function renderBranchDetail(dbArg, allTxsArg, branchIdArg) {
       }).join('')
     : '<div class="sub-title">Belum ada data closingan harian cabang. Setelah kasir melakukan CLOSE, rekap lengkap Hari, Tanggal & Waktu WIB akan tampil di sini.</div>';
 
-  // === PANEL 2: TOTAL BULANAN & KOMPARASI ANTAR BULAN ===
-  br.monthlyResetCutoff = br.monthlyResetCutoff || null;
-  br.monthlyArchives = br.monthlyArchives || [];
-
-  const cutoffTime = br.monthlyResetCutoff ? new Date(br.monthlyResetCutoff).getTime() : 0;
-  const isAfterCutoff = (isoOrDateStr) => {
-    if (!cutoffTime) return true;
-    const t = new Date(isoOrDateStr || 0).getTime();
-    return !isNaN(t) && t >= cutoffTime;
-  };
-
+  // === 3. PANEL TOTAL BULANAN & KOMPARASI ANTAR BULAN ===
   const closedInCurrentBook = closings.filter(c => isAfterCutoff(c.closedAt || c.openDate));
   const closedDaysCount = closedInCurrentBook.length;
   const closedBookInc = closedInCurrentBook.reduce((a, c) => a + Number(c.income || 0), 0);
   const closedBookExp = closedInCurrentBook.reduce((a, c) => a + Number(c.expense || 0), 0);
 
-  const activeBookTxs = activeBucketTxs.filter(t => isAfterCutoff(t.time));
-  const openBookInc = activeBookTxs.filter(t => t.type === 'PEMASUKAN').reduce((a, c) => a + Number(c.amount || 0), 0);
-  const openBookExp = activeBookTxs.filter(t => t.type === 'PENGELUARAN').reduce((a, c) => a + Number(c.amount || 0), 0);
+  const openBookInc = activeBookTxsTop.filter(t => t.type === 'PEMASUKAN').reduce((a, c) => a + Number(c.amount || 0), 0);
+  const openBookExp = activeBookTxsTop.filter(t => t.type === 'PENGELUARAN').reduce((a, c) => a + Number(c.amount || 0), 0);
 
   const monthTotalInc = closedBookInc + openBookInc;
   const monthTotalExp = closedBookExp + openBookExp;
@@ -1380,6 +1362,43 @@ function renderBranchDetail(dbArg, allTxsArg, branchIdArg) {
         </div>`;
       }).join('')
     : '<div class="sub-title">Belum ada arsip pembukuan bulan sebelumnya. Klik "Tutup Buku & Reset Bulan Baru" di akhir bulan untuk menyimpan rekap bulan ini & membuka pembukuan baru.</div>';
+
+  // Menu & transaksi cabang tetap dapat dikelola di bawah
+  document.getElementById('branchDetailMenuTableBody').innerHTML = br.menus.map(m => `
+    <tr>
+      <td><strong>${m.name}</strong> <span class="sub-title">(${m.category})</span></td>
+      <td>${fmtRp(m.price)}</td>
+      <td>${m.stock}</td>
+      <td>
+        <button onclick="quickEditMenu('${br.id}','${m.id}','price')">Harga</button>
+        <button onclick="quickEditMenu('${br.id}','${m.id}','stock')">Stok</button>
+        <button class="btn-red" onclick="deleteMenu('${br.id}','${m.id}')">Hapus</button>
+      </td>
+    </tr>`).join('');
+
+  const txs = allTxs.filter(t => t.branchId === br.id && isAfterCutoff(t.time));
+  const filter = document.getElementById('branchFilterType').value;
+  const pageSize = Number(document.getElementById('branchPageSize').value);
+  const filtered = txs.filter(t => filter === 'ALL' || t.type === filter);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  if (branchPage > totalPages) branchPage = totalPages;
+  const slice = filtered.slice((branchPage - 1) * pageSize, branchPage * pageSize);
+
+  document.getElementById('branchLedgerBody').innerHTML = slice.map(t => `
+    <tr>
+      <td>${new Date(t.time).toLocaleString('id-ID')}</td>
+      <td><span class="badge ${t.type === 'PEMASUKAN' ? 'b-in' : 'b-out'}">${t.type}</span></td>
+      <td>${t.note} <span class="sub-title">[${t.accountId || '-'}]</span></td>
+      <td>${t.qty || 1}</td>
+      <td class="${t.type === 'PEMASUKAN' ? 'pos' : 'neg'}"><strong>${fmtRp(t.amount)}</strong></td>
+    </tr>`).join('') || '<tr><td colspan="5">Belum ada transaksi di cabang ini.</td></tr>';
+
+  document.getElementById('branchPagination').innerHTML = `
+    <span>Halaman ${branchPage} dari ${totalPages} (${filtered.length} catatan)</span>
+    <div class="page-btns">
+      <button onclick="branchPage=Math.max(1,branchPage-1);renderBranchDetail()">Prev</button>
+      <button onclick="branchPage=Math.min(${totalPages},branchPage+1);renderBranchDetail()">Next</button>
+    </div>`;
 }
 
 async function closeAndResetMonthlyBook() {
