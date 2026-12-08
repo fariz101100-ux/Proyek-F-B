@@ -1182,17 +1182,28 @@ function renderBranchDetail(dbArg, allTxsArg, branchIdArg) {
   document.getElementById('detailBranchSub').textContent = `Tipe: ${br.type} • Status: ${br.isOpen === false ? 'CLOSE' : 'OPEN'} (Tgl Open: ${br.openDate || '-'})`;
   document.getElementById('branchMenuFormTitle').textContent = 'Tambah Menu Baru di ' + br.name;
 
-  const txs = allTxs.filter(t => t.branchId === br.id);
+  br.monthlyResetCutoff = br.monthlyResetCutoff || null;
+  const cutoffTime = br.monthlyResetCutoff ? new Date(br.monthlyResetCutoff).getTime() : 0;
+  const isAfterCutoff = (isoOrDateStr) => {
+    if (!cutoffTime) return true;
+    const t = new Date(isoOrDateStr || 0).getTime();
+    return !isNaN(t) && t >= cutoffTime;
+  };
+
+  const txsAll = allTxs.filter(t => t.branchId === br.id);
+  const txs = txsAll.filter(t => isAfterCutoff(t.time));
   const inc = txs.filter(t => t.type === 'PEMASUKAN').reduce((a, c) => a + Number(c.amount || 0), 0);
   const exp = txs.filter(t => t.type === 'PENGELUARAN').reduce((a, c) => a + Number(c.amount || 0), 0);
   const alloc = Number(br.allocatedCapital || 0);
   const kasCabang = alloc + inc - exp;
+  const labaBersihCabang = inc - exp;
+  const bookLabel = br.monthlyBookLabel || formatHariTanggalWIB(new Date()).isoDateWIB.slice(0, 7);
 
   document.getElementById('detailBranchKpis').innerHTML = `
-    <div class="card"><div class="kpi-label">Modal / Kas Cabang</div><div class="kpi-val pos">${fmtRp(kasCabang)}</div><div class="sub-title">Modal Disalurkan: ${fmtRp(alloc)}</div></div>
-    <div class="card"><div class="kpi-label">Omset Cabang</div><div class="kpi-val pos">${fmtRp(inc)}</div></div>
-    <div class="card"><div class="kpi-label">Pengeluaran Cabang</div><div class="kpi-val neg">${fmtRp(exp)}</div></div>
-    <div class="card"><div class="kpi-label">Laba / Arus Bersih</div><div class="kpi-val ${inc - exp >= 0 ? 'pos' : 'neg'}">${fmtRp(inc - exp)}</div></div>`;
+    <div class="card"><div class="kpi-label">Modal / Kas Cabang</div><div class="kpi-val ${kasCabang >= 0 ? 'pos' : 'neg'}">${fmtRp(kasCabang)}</div><div class="sub-title">Modal Disalurkan: ${fmtRp(alloc)} • Buku: ${bookLabel}</div></div>
+    <div class="card"><div class="kpi-label">Omset Cabang (${bookLabel})</div><div class="kpi-val pos">${fmtRp(inc)}</div></div>
+    <div class="card"><div class="kpi-label">Pengeluaran Cabang (${bookLabel})</div><div class="kpi-val neg">${fmtRp(exp)}</div></div>
+    <div class="card"><div class="kpi-label">Laba / Arus Bersih (${bookLabel})</div><div class="kpi-val ${labaBersihCabang >= 0 ? 'pos' : 'neg'}">${fmtRp(labaBersihCabang)}</div></div>`;
 
   document.getElementById('branchDetailMenuTableBody').innerHTML = br.menus.map(m => `
     <tr>
