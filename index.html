@@ -498,14 +498,18 @@ async function processDepositWithdraw() {
   if (!note) return alert('WAJIB mengisi catatan/keterangan transaksi!');
 
   const db = loadLocalDB();
+  db.indukModalDeposit = Number(db.indukModalDeposit ?? db.modalDeposit ?? 0);
+  db.indukTotalWithdraw = Number(db.indukTotalWithdraw ?? db.totalWithdraw ?? 0);
   const currentDompet = Math.max(0, Number(db.modalDeposit || 0) - Number(db.totalWithdraw || 0));
   if (type === 'DEPOSIT') {
     db.modalDeposit = Number(db.modalDeposit || 0) + amount;
+    db.indukModalDeposit = Number(db.indukModalDeposit || 0) + amount;
   } else {
     if (amount > currentDompet) {
       return alert(`Saldo Dompet Utama (${fmtRp(currentDompet)}) tidak mencukupi untuk withdraw ${fmtRp(amount)}.`);
     }
     db.totalWithdraw = Number(db.totalWithdraw || 0) + amount;
+    db.indukTotalWithdraw = Number(db.indukTotalWithdraw || 0) + amount;
   }
 
   db.indukTransactions = db.indukTransactions || [];
@@ -582,6 +586,7 @@ async function setorCurrentBranchToMain() {
   const returnFromAlloc = Math.min(amount, Number(br.allocatedCapital || 0));
   br.allocatedCapital = Math.max(0, Number(br.allocatedCapital || 0) - returnFromAlloc);
   db.modalDeposit = Number(db.modalDeposit || 0) + amount;
+  db.kasirSetoranTotal = Number(db.kasirSetoranTotal || 0) + amount;
 
   db.indukTransactions = db.indukTransactions || [];
   db.indukTransactions.unshift({
@@ -893,8 +898,10 @@ function renderAll(preserveScroll = true) {
   const sisaKasPerusahaan = dompetUtama - totalAllocated;
   const labaBersih = totalOmset - totalExpense;
 
+  const indukDeposit = Number(db.indukModalDeposit ?? db.modalDeposit ?? 0);
+  const indukWithdraw = Number(db.indukTotalWithdraw ?? db.totalWithdraw ?? 0);
   document.getElementById('kpiDompetUtama').textContent = fmtRp(dompetUtama);
-  document.getElementById('kpiModalSub').textContent = `Deposit: ${fmtRp(db.modalDeposit)} | Withdraw: ${fmtRp(db.totalWithdraw)}`;
+  document.getElementById('kpiModalSub').textContent = `Deposit Modal Induk: ${fmtRp(indukDeposit)} | Withdraw Induk: ${fmtRp(indukWithdraw)}`;
   document.getElementById('kpiSisaKasPerusahaan').textContent = fmtRp(sisaKasPerusahaan);
   document.getElementById('kpiTersalurCabang').textContent = `Tersalur ke Cabang: ${fmtRp(totalAllocated)}`;
   document.getElementById('kpiLabaBersih').textContent = fmtRp(labaBersih);

@@ -884,6 +884,7 @@ async function confirmCloseShift() {
     const actualSetor = Math.min(setorAmt, Number(br.allocatedCapital || 0));
     br.allocatedCapital = Math.max(0, Number(br.allocatedCapital || 0) - actualSetor);
     db.modalDeposit = Number(db.modalDeposit || 0) + setorAmt;
+    db.kasirSetoranTotal = Number(db.kasirSetoranTotal || 0) + setorAmt;
     bucket.transactions.unshift({
       id: 'tx_kas_setor_' + Date.now(),
       time: new Date().toISOString(),
