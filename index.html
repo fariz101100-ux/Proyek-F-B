@@ -202,6 +202,7 @@
       <div class="card-title">
         <span>Catatan Arus Kas, Modal & Transaksi</span>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-green" style="padding:6px 12px;font-size:12px;" onclick="exportGlobalLedgerCSV()">📥 Download CSV/XLS</button>
           <select id="globalFilterType" onchange="globalPage=1;renderGlobalLedger()">
             <option value="ALL">Semua Kategori</option>
             <option value="PEMASUKAN">Pemasukan / Penjualan</option>
@@ -373,8 +374,11 @@
 
           <div class="mini-stat-row" id="dailyActiveSessionStats"></div>
 
-          <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:6px;">
-            Riwayat Closingan Harian Tercatat (Hari, Tanggal & Waktu WIB)
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;">
+              Riwayat Closingan Harian Tercatat (Hari, Tanggal & Waktu WIB)
+            </span>
+            <button class="btn-outline" style="padding:3px 8px;font-size:11px;" onclick="exportBranchDailyClosingsCSV()">📥 Download CSV/XLS</button>
           </div>
           <div id="branchClosingArchive" style="max-height:300px;overflow-y:auto;font-size:12px;color:var(--text-muted);">
             Belum ada data closingan harian cabang.
@@ -430,6 +434,7 @@
       <div class="card-title">
         <span>Report Harian & Catatan Transaksi Cabang</span>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-green" style="padding:6px 12px;font-size:12px;" onclick="exportBranchLedgerCSV()">📥 Download CSV/XLS</button>
           <select id="branchFilterType" onchange="branchPage=1;renderBranchDetail()">
             <option value="ALL">Semua Kategori</option>
             <option value="PEMASUKAN">Pemasukan / Penjualan</option>
@@ -617,27 +622,7 @@ async function allocateCapitalToBranch() {
     amount
   });
 
-  // Cari akun kasir di cabang ini agar masuk ke riwayat kasir
-  db.accounts = db.accounts || [];
-  db.accountData = db.accountData || {};
-  const branchAcc = db.accounts.find(a => a.branchId === br.id);
-  if (branchAcc) {
-    if (!db.accountData[branchAcc.id]) {
-      db.accountData[branchAcc.id] = { branchId: br.id, transactions: [], orderQueue: [], archivedDays: [] };
-    }
-    db.accountData[branchAcc.id].transactions.unshift({
-      id: 'tx_in_modal_' + Date.now(),
-      time: new Date().toISOString(),
-      branchId: br.id,
-      branchName: br.name,
-      accountId: branchAcc.id,
-      type: 'PEMASUKAN',
-      paymentMethod: 'KAS',
-      note: `Saldo masuk dari Dompet Utama (Penyaluran Modal)`,
-      qty: 1,
-      amount: amount
-    });
-  }
+  // Penyaluran modal dicatat sebagai allocatedCapital cabang & mutasi Dompet Utama (bukan transaksi penjualan/pemasukan kasir)
 
   await cloudPushIfEnabled(db);
   document.getElementById('allocAmount').value = '';
@@ -972,8 +957,11 @@ function renderAll(preserveScroll = true) {
   let totalOmset = 0, totalExpense = 0;
 
   allTxs.forEach(t => {
-    if (t.type === 'PEMASUKAN') totalOmset += Number(t.amount || 0);
-    else if (t.type === 'PENGELUARAN') totalExpense += Number(t.amount || 0);
+    if (t.type === 'PEMASUKAN' && !String(t.note || '').includes('Saldo masuk dari Dompet Utama (Penyaluran Modal)')) {
+      totalOmset += Number(t.amount || 0);
+    } else if (t.type === 'PENGELUARAN') {
+      totalExpense += Number(t.amount || 0);
+    }
   });
 
   const totalAllocated = (db.branches || []).reduce((a, b) => a + Number(b.allocatedCapital || 0), 0);
@@ -1081,7 +1069,7 @@ function renderBranchRecapAnalysis(db, allTxs, period = 'Day') {
   const body = document.getElementById('branchRecapAnalysisBody');
   body.innerHTML = (db.branches || []).map(b => {
     const bTxs = allTxs.filter(t => t.branchId === b.id && isWithinPeriod(t.time, period));
-    const inc = bTxs.filter(t => t.type === 'PEMASUKAN').reduce((a, c) => a + Number(c.amount || 0), 0);
+    const inc = bTxs.filter(t => t.type === 'PEMASUKAN' && !String(t.note || '').includes('Saldo masuk dari Dompet Utama (Penyaluran Modal)')).reduce((a, c) => a + Number(c.amount || 0), 0);
     const exp = bTxs.filter(t => t.type === 'PENGELUARAN').reduce((a, c) => a + Number(c.amount || 0), 0);
     const alloc = Number(b.allocatedCapital || 0);
     const net = inc - exp;
@@ -1217,7 +1205,11 @@ function renderBranchDetail(dbArg, allTxsArg, branchIdArg) {
   const openIncTop = activeBookTxsTop.filter(t => t.type === 'PEMASUKAN').reduce((a, c) => a + Number(c.amount || 0), 0);
   const openExpTop = activeBookTxsTop.filter(t => t.type === 'PENGELUARAN').reduce((a, c) => a + Number(c.amount || 0), 0);
 
-  const bookInc = closedIncTop + openIncTop;
+  // Filter keluar catatan lama penyaluran modal yang sempat tercatat sebagai PEMASUKAN agar tidak terhitung ganda
+  const pureOpenIncTop = activeBookTxsTop
+    .filter(t => t.type === 'PEMASUKAN' && !String(t.note || '').includes('Saldo masuk dari Dompet Utama (Penyaluran Modal)'))
+    .reduce((a, c) => a + Number(c.amount || 0), 0);
+  const bookInc = closedIncTop + pureOpenIncTop;
   const bookExp = closedExpTop + openExpTop;
   const labaBersihBuku = bookInc - bookExp;
   const saldoKeseluruhanCabang = alloc + labaBersihBuku - totalSetorUtama;
@@ -1243,7 +1235,7 @@ function renderBranchDetail(dbArg, allTxsArg, branchIdArg) {
     </div>`;
 
   // === 2. PANEL REKAP HASIL HARIAN (Mulai dari 0 saat OPEN hari baru, lengkap Hari, Tgl & Waktu WIB setelah CLOSE) ===
-  const activeDayInc = activeBucketTxs.filter(t => t.type === 'PEMASUKAN').reduce((a, c) => a + Number(c.amount || 0), 0);
+  const activeDayInc = activeBucketTxs.filter(t => t.type === 'PEMASUKAN' && !String(t.note || '').includes('Saldo masuk dari Dompet Utama (Penyaluran Modal)')).reduce((a, c) => a + Number(c.amount || 0), 0);
   const activeDayExp = activeBucketTxs.filter(t => t.type === 'PENGELUARAN').reduce((a, c) => a + Number(c.amount || 0), 0);
   const activeDayNet = activeDayInc - activeDayExp;
 
@@ -1307,7 +1299,7 @@ function renderBranchDetail(dbArg, allTxsArg, branchIdArg) {
   const closedBookInc = closedInCurrentBook.reduce((a, c) => a + Number(c.income || 0), 0);
   const closedBookExp = closedInCurrentBook.reduce((a, c) => a + Number(c.expense || 0), 0);
 
-  const openBookInc = activeBookTxsTop.filter(t => t.type === 'PEMASUKAN').reduce((a, c) => a + Number(c.amount || 0), 0);
+  const openBookInc = activeBookTxsTop.filter(t => t.type === 'PEMASUKAN' && !String(t.note || '').includes('Saldo masuk dari Dompet Utama (Penyaluran Modal)')).reduce((a, c) => a + Number(c.amount || 0), 0);
   const openBookExp = activeBookTxsTop.filter(t => t.type === 'PENGELUARAN').reduce((a, c) => a + Number(c.amount || 0), 0);
 
   const monthTotalInc = closedBookInc + openBookInc;
@@ -1388,7 +1380,9 @@ function renderBranchDetail(dbArg, allTxsArg, branchIdArg) {
   if (branchPage > totalPages) branchPage = totalPages;
   const slice = filtered.slice((branchPage - 1) * pageSize, branchPage * pageSize);
 
-  document.getElementById('branchLedgerBody').innerHTML = slice.map(t => `
+  // Filter tampilan ledger cabang agar tidak menampilkan catatan ganda penyaluran modal
+  const cleanSlice = slice.filter(t => !(t.type === 'PEMASUKAN' && String(t.note || '').includes('Saldo masuk dari Dompet Utama (Penyaluran Modal)')));
+  document.getElementById('branchLedgerBody').innerHTML = cleanSlice.map(t => `
     <tr>
       <td>${new Date(t.time).toLocaleString('id-ID')}</td>
       <td><span class="badge ${t.type === 'PEMASUKAN' ? 'b-in' : 'b-out'}">${t.type}</span></td>
@@ -1505,6 +1499,125 @@ if (!initSt.activeTabKey) saveUIState({ activeTabKey: 'dashboard' });
 renderAll(false);
 // Auto-refresh 90 detik di belakang layar tetap di tab aktif
 setInterval(() => manualRefresh(false), 90000);
+
+function downloadCSV(filename, headers, rows) {
+  const processRow = row => row.map(val => {
+    let finalVal = val === null || val === undefined ? '' : String(val);
+    finalVal = finalVal.replace(/"/g, '""');
+    if (finalVal.search(/("|,|\n)/g) >= 0) {
+      finalVal = `"${finalVal}"`;
+    }
+    return finalVal;
+  }).join(',');
+
+  const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(processRow)].join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  const url = URL.createObjectURL(blob);
+  link.setAttribute('href', url);
+  link.setAttribute('download', filename);
+  link.style.visibility = 'hidden';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+function exportGlobalLedgerCSV() {
+  const db = loadLocalDB();
+  const allTxs = getAllTransactions(db);
+  const filter = document.getElementById('globalFilterType').value;
+  const list = allTxs.filter(t => filter === 'ALL' || t.type === filter);
+  
+  if (!list.length) return alert('Tidak ada transaksi untuk di-download.');
+
+  const headers = ['Waktu (WIB)', 'Cabang', 'ID Akun / Kasir', 'Kategori', 'Keterangan / Item', 'Qty', 'Nominal (Rp)'];
+  const rows = list.map(t => [
+    new Date(t.time).toLocaleString('id-ID'),
+    t.branchName || 'Dompet Utama',
+    t.accountId || '-',
+    t.type,
+    t.note || '-',
+    t.qty || 1,
+    t.amount || 0
+  ]);
+
+  const dateStr = formatHariTanggalWIB(new Date()).isoDateWIB;
+  downloadCSV(`Laporan_Riwayat_Transaksi_Perusahaan_${filter}_${dateStr}.csv`, headers, rows);
+}
+
+function exportBranchLedgerCSV() {
+  const db = loadLocalDB();
+  const allTxs = getAllHistoricalAndActiveBranchTxs(db);
+  const st = loadUIState();
+  const activeBranchId = (st.activeTabKey || '').replace('branch:', '');
+  const br = db.branches.find(b => b.id === activeBranchId) || db.branches[0];
+  if (!br) return alert('Cabang tidak ditemukan.');
+
+  br.monthlyResetCutoff = br.monthlyResetCutoff || null;
+  const cutoffTime = br.monthlyResetCutoff ? new Date(br.monthlyResetCutoff).getTime() : 0;
+  const isAfterCutoff = (isoOrDateStr) => {
+    if (!cutoffTime) return true;
+    const t = new Date(isoOrDateStr || 0).getTime();
+    return !isNaN(t) && t >= cutoffTime;
+  };
+
+  const txs = allTxs.filter(t => t.branchId === br.id && isAfterCutoff(t.time));
+  const filter = document.getElementById('branchFilterType').value;
+  const list = txs.filter(t => filter === 'ALL' || t.type === filter);
+
+  if (!list.length) return alert('Tidak ada transaksi cabang untuk di-download.');
+
+  const headers = ['Waktu (WIB)', 'Nama Cabang', 'ID Akun / Kasir', 'Kategori', 'Keterangan / Item Pesanan', 'Qty', 'Total Harga (Rp)'];
+  const rows = list.map(t => [
+    new Date(t.time).toLocaleString('id-ID'),
+    br.name,
+    t.accountId || '-',
+    t.type,
+    t.note || '-',
+    t.qty || 1,
+    t.amount || 0
+  ]);
+
+  const dateStr = formatHariTanggalWIB(new Date()).isoDateWIB;
+  const cleanBranchName = br.name.replace(/[^a-zA-Z0-9_-]/g, '_');
+  downloadCSV(`Laporan_Transaksi_Cabang_${cleanBranchName}_${filter}_${dateStr}.csv`, headers, rows);
+}
+
+function exportBranchDailyClosingsCSV() {
+  const db = loadLocalDB();
+  const st = loadUIState();
+  const activeBranchId = (st.activeTabKey || '').replace('branch:', '');
+  const br = db.branches.find(b => b.id === activeBranchId) || db.branches[0];
+  if (!br) return alert('Cabang tidak ditemukan.');
+
+  br.monthlyResetCutoff = br.monthlyResetCutoff || null;
+  const cutoffTime = br.monthlyResetCutoff ? new Date(br.monthlyResetCutoff).getTime() : 0;
+  const isAfterCutoff = (isoOrDateStr) => {
+    if (!cutoffTime) return true;
+    const t = new Date(isoOrDateStr || 0).getTime();
+    return !isNaN(t) && t >= cutoffTime;
+  };
+
+  const closings = (br.closings || []).filter(c => isAfterCutoff(c.closedAt || c.openDate));
+  if (!closings.length) return alert('Belum ada data closingan harian untuk di-download.');
+
+  const headers = ['Tanggal Open', 'Waktu Closing WIB', 'Total Masuk (Rp)', 'Total Keluar (Rp)', 'Net / Laba Shift (Rp)', 'Setor Dompet Utama (Rp)', 'Kasir / ID Akun', 'Catatan Bahan Baku'];
+  const rows = closings.map(c => [
+    c.openDate || '-',
+    c.closedWibLabel || (c.closedAt ? formatHariTanggalWIB(new Date(c.closedAt)).full : '-'),
+    c.income || 0,
+    c.expense || 0,
+    (Number(c.income || 0) - Number(c.expense || 0)),
+    c.setorDompetUtama || 0,
+    c.username || c.accountId || '-',
+    c.rawStockNote || '-'
+  ]);
+
+  const dateStr = formatHariTanggalWIB(new Date()).isoDateWIB;
+  const cleanBranchName = br.name.replace(/[^a-zA-Z0-9_-]/g, '_');
+  downloadCSV(`Laporan_Closing_Harian_${cleanBranchName}_${dateStr}.csv`, headers, rows);
+}
+
 </script>
 </body>
 </html>
