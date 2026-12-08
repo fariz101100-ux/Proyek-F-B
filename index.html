@@ -557,6 +557,28 @@ async function allocateCapitalToBranch() {
     amount
   });
 
+  // Cari akun kasir di cabang ini agar masuk ke riwayat kasir
+  db.accounts = db.accounts || [];
+  db.accountData = db.accountData || {};
+  const branchAcc = db.accounts.find(a => a.branchId === br.id);
+  if (branchAcc) {
+    if (!db.accountData[branchAcc.id]) {
+      db.accountData[branchAcc.id] = { branchId: br.id, transactions: [], orderQueue: [], archivedDays: [] };
+    }
+    db.accountData[branchAcc.id].transactions.unshift({
+      id: 'tx_in_modal_' + Date.now(),
+      time: new Date().toISOString(),
+      branchId: br.id,
+      branchName: br.name,
+      accountId: branchAcc.id,
+      type: 'PEMASUKAN',
+      paymentMethod: 'KAS',
+      note: `Saldo masuk dari Dompet Utama (Penyaluran Modal)`,
+      qty: 1,
+      amount: amount
+    });
+  }
+
   await cloudPushIfEnabled(db);
   document.getElementById('allocAmount').value = '';
   renderAll(true);
