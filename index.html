@@ -69,6 +69,16 @@
   .hidden { display: none !important; }
   .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-green); display: inline-block; margin-right: 6px; }
   .summary-strip { background: var(--bg-soft); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 12px; margin-top: 10px; display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; }
+  .panel-2col { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; margin-bottom: 16px; }
+  .panel-box { background: var(--bg-soft); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+  .panel-hdr { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  .panel-title { font-size: 13px; font-weight: 800; }
+  .daily-snap-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; font-size: 12px; }
+  .monthly-archive-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; font-size: 12px; }
+  .mini-stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .mini-stat-cell { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  .mini-stat-lbl { font-size: 10px; text-transform: uppercase; color: var(--text-muted); font-weight: 700; }
+  .mini-stat-val { font-size: 14px; font-weight: 800; margin-top: 2px; }
 </style>
 </head>
 <body>
@@ -385,8 +395,50 @@
     </div>
 
     <div class="card">
-      <div class="card-title"><span>Rekap Closingan Harian Cabang</span></div>
-      <div id="branchClosingArchive" style="font-size:12px;color:var(--text-muted);">Belum ada data closingan cabang.</div>
+      <div class="card-title"><span>Panel Rekap Harian & Total Bulanan Cabang</span></div>
+      <div class="panel-2col">
+        <!-- PANEL 1: REKAP HASIL HARIAN (Mulai dari 0 saat OPEN hari baru, lengkap Hari, Tgl & Waktu WIB setelah CLOSE) -->
+        <div class="panel-box">
+          <div class="panel-hdr">
+            <div>
+              <div class="panel-title">1. Panel Rekap Hasil Harian (Per Shift / Closing)</div>
+              <div class="sub-title" id="dailyPanelSubInfo">Saat OPEN di hari baru, sesi harian mulai dari Rp 0.</div>
+            </div>
+            <span class="badge b-dep" id="dailyCurrentSessionBadge">Shift Aktif: Rp 0</span>
+          </div>
+
+          <div class="mini-stat-row" id="dailyActiveSessionStats"></div>
+
+          <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:6px;">
+            Riwayat Closingan Harian Tercatat (Hari, Tanggal & Waktu WIB)
+          </div>
+          <div id="branchClosingArchive" style="max-height:300px;overflow-y:auto;font-size:12px;color:var(--text-muted);">
+            Belum ada data closingan harian cabang.
+          </div>
+        </div>
+
+        <!-- PANEL 2: TOTAL BULANAN & KOMPARASI ANTAR BULAN (Reset tutup buku akhir bulan & arsip komparasi) -->
+        <div class="panel-box">
+          <div class="panel-hdr">
+            <div>
+              <div class="panel-title">2. Panel Total Bulanan & Komparasi Antar Bulan</div>
+              <div class="sub-title" id="monthlyPanelSubInfo">Menjumlahkan setiap hari selama cabang buka hingga tutup buku akhir bulan.</div>
+            </div>
+            <button class="btn-amber" style="padding:6px 10px;font-size:11px;" onclick="closeAndResetMonthlyBook()">
+              Tutup Buku & Reset Bulan Baru
+            </button>
+          </div>
+
+          <div class="mini-stat-row" id="monthlyCurrentBookStats"></div>
+
+          <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;margin-bottom:6px;">
+            Arsip Pembukuan Bulanan Tersimpan (Untuk Komparasi Antar Bulan)
+          </div>
+          <div id="branchMonthlyComparisonList" style="max-height:300px;overflow-y:auto;font-size:12px;color:var(--text-muted);">
+            Belum ada arsip pembukuan bulan sebelumnya.
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 </div>
@@ -1184,6 +1236,202 @@ function renderBranchDetail(dbArg, allTxsArg, branchIdArg) {
       <button onclick="branchPage=Math.max(1,branchPage-1);renderBranchDetail()">Prev</button>
       <button onclick="branchPage=Math.min(${totalPages},branchPage+1);renderBranchDetail()">Next</button>
     </div>`;
+
+  // === PANEL 1: REKAP HASIL HARIAN (Mulai dari 0 saat OPEN hari baru, lengkap Hari, Tgl & Waktu WIB setelah CLOSE) ===
+  const activeBucketTxs = getAllTransactions(db).filter(t => t.branchId === br.id);
+  const activeDayInc = activeBucketTxs.filter(t => t.type === 'PEMASUKAN').reduce((a, c) => a + Number(c.amount || 0), 0);
+  const activeDayExp = activeBucketTxs.filter(t => t.type === 'PENGELUARAN').reduce((a, c) => a + Number(c.amount || 0), 0);
+  const activeDayNet = activeDayInc - activeDayExp;
+
+  const isOpenNow = br.isOpen !== false;
+  const openDateStr = br.openDate || '-';
+  const todayWibIso = formatHariTanggalWIB(new Date()).isoDateWIB;
+  const isDifferentOpenDay = isOpenNow && openDateStr !== '-' && openDateStr !== todayWibIso;
+
+  document.getElementById('dailyPanelSubInfo').textContent = isOpenNow
+    ? `Status: OPEN (Tgl Open: ${openDateStr})${isDifferentOpenDay ? ' • Hari baru terdeteksi (sesi aktif mulai dari 0)' : ' • Sesi harian berjalan'}`
+    : `Status: CLOSE • Siap OPEN di hari baru mulai dari Rp 0`;
+
+  document.getElementById('dailyCurrentSessionBadge').textContent = isOpenNow
+    ? `Sesi Hari Ini: ${fmtRp(activeDayNet)}`
+    : `Sesi Aktif: Rp 0 (CLOSE)`;
+
+  document.getElementById('dailyActiveSessionStats').innerHTML = `
+    <div class="mini-stat-cell">
+      <div class="mini-stat-lbl">Omset / Masuk Hari Ini</div>
+      <div class="mini-stat-val pos">${fmtRp(activeDayInc)}</div>
+    </div>
+    <div class="mini-stat-cell">
+      <div class="mini-stat-lbl">Keluar Hari Ini</div>
+      <div class="mini-stat-val neg">${fmtRp(activeDayExp)}</div>
+    </div>
+    <div class="mini-stat-cell">
+      <div class="mini-stat-lbl">Laba / Net Hari Ini</div>
+      <div class="mini-stat-val ${activeDayNet >= 0 ? 'pos' : 'neg'}">${fmtRp(activeDayNet)}</div>
+    </div>`;
+
+  document.getElementById('branchClosingArchive').innerHTML = closings.length
+    ? closings.map(c => {
+        const wibFull = c.closedWibLabel || (c.closedAt ? formatHariTanggalWIB(new Date(c.closedAt)).full : '-');
+        const cInc = Number(c.income || 0);
+        const cExp = Number(c.expense || 0);
+        const cNet = cInc - cExp;
+        return `<div class="daily-snap-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong>Tgl Open: ${c.openDate || '-'}</strong>
+            <span class="badge b-in">CLOSED</span>
+          </div>
+          <div style="margin-top:4px;color:var(--text-main);"><strong>Waktu Closing WIB:</strong> ${wibFull}</div>
+          <div style="margin-top:4px;">
+            Masuk: <strong class="pos">${fmtRp(cInc)}</strong> •
+            Keluar: <strong class="neg">${fmtRp(cExp)}</strong> •
+            Net: <strong class="${cNet >= 0 ? 'pos' : 'neg'}">${fmtRp(cNet)}</strong>
+          </div>
+          <div style="margin-top:3px;">Setor Dompet Utama: <strong>${fmtRp(c.setorDompetUtama || 0)}</strong> • Kasir: <span>${c.username || c.accountId || '-'}</span></div>
+          <div style="margin-top:3px;">Stok Bahan Baku: <span>${c.rawStockNote || '-'}</span></div>
+        </div>`;
+      }).join('')
+    : '<div class="sub-title">Belum ada data closingan harian cabang. Setelah kasir melakukan CLOSE, rekap lengkap Hari, Tanggal & Waktu WIB akan tampil di sini.</div>';
+
+  // === PANEL 2: TOTAL BULANAN & KOMPARASI ANTAR BULAN ===
+  br.monthlyResetCutoff = br.monthlyResetCutoff || null;
+  br.monthlyArchives = br.monthlyArchives || [];
+
+  const cutoffTime = br.monthlyResetCutoff ? new Date(br.monthlyResetCutoff).getTime() : 0;
+  const isAfterCutoff = (isoOrDateStr) => {
+    if (!cutoffTime) return true;
+    const t = new Date(isoOrDateStr || 0).getTime();
+    return !isNaN(t) && t >= cutoffTime;
+  };
+
+  const closedInCurrentBook = closings.filter(c => isAfterCutoff(c.closedAt || c.openDate));
+  const closedDaysCount = closedInCurrentBook.length;
+  const closedBookInc = closedInCurrentBook.reduce((a, c) => a + Number(c.income || 0), 0);
+  const closedBookExp = closedInCurrentBook.reduce((a, c) => a + Number(c.expense || 0), 0);
+
+  const activeBookTxs = activeBucketTxs.filter(t => isAfterCutoff(t.time));
+  const openBookInc = activeBookTxs.filter(t => t.type === 'PEMASUKAN').reduce((a, c) => a + Number(c.amount || 0), 0);
+  const openBookExp = activeBookTxs.filter(t => t.type === 'PENGELUARAN').reduce((a, c) => a + Number(c.amount || 0), 0);
+
+  const monthTotalInc = closedBookInc + openBookInc;
+  const monthTotalExp = closedBookExp + openBookExp;
+  const monthTotalNet = monthTotalInc - monthTotalExp;
+  const activeBookLabel = br.monthlyBookLabel || formatHariTanggalWIB(new Date()).isoDateWIB.slice(0, 7);
+
+  document.getElementById('monthlyPanelSubInfo').textContent =
+    `Periode Buku Aktif: ${activeBookLabel} • Akumulasi ${closedDaysCount} hari tutup shift + sesi berjalan`;
+
+  document.getElementById('monthlyCurrentBookStats').innerHTML = `
+    <div class="mini-stat-cell">
+      <div class="mini-stat-lbl">Total Masuk Bulan Ini</div>
+      <div class="mini-stat-val pos">${fmtRp(monthTotalInc)}</div>
+    </div>
+    <div class="mini-stat-cell">
+      <div class="mini-stat-lbl">Total Keluar Bulan Ini</div>
+      <div class="mini-stat-val neg">${fmtRp(monthTotalExp)}</div>
+    </div>
+    <div class="mini-stat-cell">
+      <div class="mini-stat-lbl">Akumulasi Laba / Net</div>
+      <div class="mini-stat-val ${monthTotalNet >= 0 ? 'pos' : 'neg'}">${fmtRp(monthTotalNet)}</div>
+    </div>`;
+
+  const archives = br.monthlyArchives || [];
+  document.getElementById('branchMonthlyComparisonList').innerHTML = archives.length
+    ? archives.map((mArch, idx) => {
+        const prevArch = archives[idx + 1];
+        const mNet = Number(mArch.totalNet ?? (Number(mArch.totalIncome || 0) - Number(mArch.totalExpense || 0)));
+        let diffHtml = '<span class="badge b-dep">Arsip Awal</span>';
+        if (prevArch) {
+          const prevNet = Number(prevArch.totalNet ?? (Number(prevArch.totalIncome || 0) - Number(prevArch.totalExpense || 0)));
+          const diff = mNet - prevNet;
+          const pct = prevNet !== 0 ? ((diff / Math.abs(prevNet)) * 100).toFixed(1) : null;
+          if (diff > 0) {
+            diffHtml = `<span class="badge b-in">Naik +${fmtRp(diff)}${pct !== null ? ` (+${pct}%)` : ''} vs ${prevArch.bookLabel}</span>`;
+          } else if (diff < 0) {
+            diffHtml = `<span class="badge b-out">Turun -${fmtRp(Math.abs(diff))}${pct !== null ? ` (${pct}%)` : ''} vs ${prevArch.bookLabel}</span>`;
+          } else {
+            diffHtml = `<span class="badge b-dep">Sama dengan ${prevArch.bookLabel}</span>`;
+          }
+        }
+        return `<div class="monthly-archive-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong>Periode: ${mArch.bookLabel}</strong>
+            ${diffHtml}
+          </div>
+          <div style="margin-top:4px;font-size:11px;color:var(--text-muted);">
+            Ditutup pada: ${mArch.closedAtWib || '-'} • Jumlah Hari Tercatat: <strong>${mArch.daysCount || 0} hari</strong>
+          </div>
+          <div style="margin-top:4px;">
+            Masuk: <strong class="pos">${fmtRp(mArch.totalIncome || 0)}</strong> •
+            Keluar: <strong class="neg">${fmtRp(mArch.totalExpense || 0)}</strong> •
+            Net: <strong class="${mNet >= 0 ? 'pos' : 'neg'}">${fmtRp(mNet)}</strong>
+          </div>
+        </div>`;
+      }).join('')
+    : '<div class="sub-title">Belum ada arsip pembukuan bulan sebelumnya. Klik "Tutup Buku & Reset Bulan Baru" di akhir bulan untuk menyimpan rekap bulan ini & membuka pembukuan baru.</div>';
+}
+
+async function closeAndResetMonthlyBook() {
+  const st = loadUIState();
+  const activeBranchId = (st.activeTabKey || '').replace('branch:', '');
+  const db = loadLocalDB();
+  const br = db.branches.find(b => b.id === activeBranchId) || db.branches[0];
+  if (!br) return;
+
+  br.monthlyResetCutoff = br.monthlyResetCutoff || null;
+  br.monthlyArchives = br.monthlyArchives || [];
+
+  const cutoffTime = br.monthlyResetCutoff ? new Date(br.monthlyResetCutoff).getTime() : 0;
+  const isAfterCutoff = (isoOrDateStr) => {
+    if (!cutoffTime) return true;
+    const t = new Date(isoOrDateStr || 0).getTime();
+    return !isNaN(t) && t >= cutoffTime;
+  };
+
+  const closings = br.closings || [];
+  const closedInBook = closings.filter(c => isAfterCutoff(c.closedAt || c.openDate));
+  const activeTxs = getAllTransactions(db).filter(t => t.branchId === br.id && isAfterCutoff(t.time));
+
+  const closedInc = closedInBook.reduce((a, c) => a + Number(c.income || 0), 0);
+  const closedExp = closedInBook.reduce((a, c) => a + Number(c.expense || 0), 0);
+  const openInc = activeTxs.filter(t => t.type === 'PEMASUKAN').reduce((a, c) => a + Number(c.amount || 0), 0);
+  const openExp = activeTxs.filter(t => t.type === 'PENGELUARAN').reduce((a, c) => a + Number(c.amount || 0), 0);
+
+  const totalIncome = closedInc + openInc;
+  const totalExpense = closedExp + openExp;
+  const totalNet = totalIncome - totalExpense;
+  const currentLabel = br.monthlyBookLabel || formatHariTanggalWIB(new Date()).isoDateWIB.slice(0, 7);
+
+  if (!confirm(`Tutup buku & reset pembukuan bulanan cabang "${br.name}" untuk periode ${currentLabel}?
+
+Total Masuk: ${fmtRp(totalIncome)}
+Total Keluar: ${fmtRp(totalExpense)}
+Laba / Net: ${fmtRp(totalNet)}
+
+Data bulan ini akan disimpan ke arsip komparasi dan pembukuan baru dimulai dari 0.`)) {
+    return;
+  }
+
+  const nowReset = new Date();
+  const wibReset = formatHariTanggalWIB(nowReset);
+  const nextMonthCandidate = prompt('Label periode pembukuan baru (contoh: 2027-01):', '') || '';
+
+  br.monthlyArchives.unshift({
+    id: 'mbook_' + Date.now(),
+    bookLabel: currentLabel,
+    closedAtIso: nowReset.toISOString(),
+    closedAtWib: wibReset.full,
+    daysCount: closedInBook.length,
+    totalIncome,
+    totalExpense,
+    totalNet
+  });
+
+  br.monthlyResetCutoff = nowReset.toISOString();
+  br.monthlyBookLabel = nextMonthCandidate.trim() || `Buku sejak ${wibReset.isoDateWIB}`;
+
+  await cloudPushIfEnabled(db);
+  renderAll(true);
 }
 
 async function manualRefresh(showToast = false) {

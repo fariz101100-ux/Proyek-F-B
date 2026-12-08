@@ -911,14 +911,20 @@ async function confirmCloseShift() {
     });
   }
 
+  const nowClose = new Date();
+  const wibCloseInfo = formatHariTanggalWIB(nowClose);
   const closingRecord = {
     id: 'cls_' + Date.now(),
-    closedAt: new Date().toISOString(),
-    openDate: br.openDate || formatHariTanggalWIB(new Date()).isoDateWIB,
+    closedAt: nowClose.toISOString(),
+    closedWibLabel: wibCloseInfo.full,
+    closedDayName: wibCloseInfo.dayName,
+    closedDateWib: wibCloseInfo.isoDateWIB,
+    openDate: br.openDate || wibCloseInfo.isoDateWIB,
     accountId: session.accountId,
     username: session.username,
     income: inc,
     expense: exp,
+    net: inc - exp,
     setorDompetUtama: setorAmt,
     rawStockNote: rawStockNote || 'Tidak ada catatan bahan baku',
     menuSnapshot: (br.menus || []).map(m => ({ name: m.name, stock: m.stock, sold: m.sold || 0, price: m.price })),
